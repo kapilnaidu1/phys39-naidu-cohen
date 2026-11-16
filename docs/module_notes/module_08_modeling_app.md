@@ -51,10 +51,17 @@ S=data/module_08_sammy/sammy_angstrom_live_20261110_164057
 python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 480 --cycles 3 --t-end 4228.894 --offsets $OFF --mask ${S}_mask.csv
 python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 240 --cycles 6 --t-end 5909.345 --offsets $OFF --mask ${S}_mask.csv
 python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 100 --cycles 3 --t-end 6609.818 --offsets $OFF --mask ${S}_mask.csv
+python3 python/analysis/angstrom_fit.py data/module_08/angstrom_live_20261111_094735.csv --mode PI --period 480 --cycles 6 --t-end 4013.8 --offsets $OFF
 
 python3 python/analysis/angstrom_finite_fit.py data/module_08/angstrom_fit_<run>_PI_<P>s.csv ... --length-mm 281.9 --dx-mm 1
 python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_*_PI_*s.csv
 python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_*_PI_*s.csv --exclude T2 --tag noT2
+
+# Stage 6 and the control comparison (added 16 Nov)
+python3 python/analysis/characteristic_lengths.py   # 1/m, 1/q, 1/q' per window, kappa and nu pair, length plot
+python3 python/analysis/stage6_300s.py              # theory T(x,t) at 300 s and overlay on the measured traces
+python3 python/analysis/angstrom_noT2_check.py      # kappa with and without T2
+python3 python/analysis/angstrom_tracking.py        # S18.3 and S18.6 to S18.8 tracking numbers
 ```
 
 Outputs: `data/module_08/angstrom_fit_*.txt/.csv`, `angstrom_finite_*.txt`,
@@ -75,6 +82,7 @@ All PI, Ta 40 °C, Tb 16 °C. κ in 10⁻⁵ m²/s, ν in 10⁻³ s⁻¹, q and 
 | 10 Nov | 480 s | 3 (5 to 7) | 9.36 ± 0.14 | 7.95 ± 0.14 | 8.78 ± 0.21 | 9.22 ± 0.19 | 1.9 ± 0.3 |
 | 10 Nov | 240 s | 6 (2 to 7) | 12.42 ± 0.15 | 11.52 ± 0.12 | 9.14 ± 0.14 | 9.10 ± 0.14 | 1.7 ± 0.4 |
 | 10 Nov | 100 s | 3 (5 to 7) | 18.73 ± 0.23 | 18.06 ± 0.22 | 9.28 ± 0.16 | 9.28 ± 0.16 | 2.4 ± 1.1 |
+| 11 Nov | 480 s | 6 (2 to 7) | 9.37 ± 0.25 | 7.90 ± 0.20 | 8.81 ± 0.33 | 9.27 ± 0.35 | 2.0 ± 0.5 |
 
 q and q′ are the semi-infinite slopes from `angstrom_fit.py`.
 
@@ -105,6 +113,36 @@ q and q′ are the semi-infinite slopes from `angstrom_fit.py`.
 - Angstrom m = √(q² − q′²): weighted mean 4.85 ± 0.18 (χ² = 4.0 for 7). That is
   about 0.6 m⁻¹ (3σ) above the mean-profile value. Each single value is weak
   because q² − q′² is a small difference.
+
+**Update, 16 November (nine windows, `characteristic_lengths.txt`).** With the
+11 Nov 480 s window added, the finite-rod κ over all nine windows is
+9.29 ± 0.06 (stat), χ² = 6.4 for 8; adding the common position error from the
+Part II Monte Carlo gives **κ = 9.29 ± 0.16** and **ν = 1.83 ± 0.16 × 10⁻³ s⁻¹**.
+This is the pair used for the curves and the 300 s comparison. The Part II
+Monte Carlo with measurement-only weights gives 9.17; the difference is how the
+spatial points are weighted and lies inside the quoted error. The period that
+departs most is 100 s (9.43 ± 0.13, 1.1σ). With the finite-rod q and q′,
+m = √(ν/κ) = 4.44 ± 0.20 m⁻¹, which agrees with the mean profiles (4.35 ± 0.09,
+T2 left out for every window) within 0.4σ; the semi-infinite slopes above give
+the larger 4.85 because the tip lowers q more than q′ at 480 s. Leaving T2 out
+of the amplitude and phase fits changes κ by −0.1 % overall (−0.8 to +0.3 % per
+window, `angstrom_noT2_check.txt`) and brings each window's χ² down to 1 to 4
+for 4 degrees of freedom, so T2 carries most of the point scatter but does not
+bias κ. Characteristic-length plot: `docs/figures/module_08/characteristic_lengths.png`;
+300 s theory and overlay: `stage6_300s_theory.png`, `stage6_300s_overlay.png`.
+
+**300 s comparison (`stage6_300s.txt`).** Theory from the pair with the fitted
+T1 as boundary (finite tip; the tip changes the oscillation by 0.2 % at T2 to
+1.9 % at T5). Agreement: amplitudes at T3 to T5 within 1.3 % and lags within
+0.02 rad (1 s) of the measured ones; measured lags behind T1 are 11.4, 24.6,
+36.9 and 50.0 s at T2 to T5 against 12.2, 24.4, 36.6 and 48.9 s predicted.
+Discrepancy: the measured means at T2 to T5 sit 0.21, 0.41, 0.37 and 0.56 °C
+above the predicted mean profile, and the gap grows through the window. This
+run's own mean profile has m = 3.79 against 4.44 from the pair; it started with
+the rod still warm and used the 09:30 room temperature, so T∞ and the slowly
+settling mean (1/ν is about 9 min) are the likely causes, not the oscillation.
+One radian of lag is reached at ℓ_phase = 98 mm, just inside T5 (101.6 mm), where
+the predicted swing is still 2.1 °C, far above the 0.06 °C fit residual.
 
 ## Approximation checks
 

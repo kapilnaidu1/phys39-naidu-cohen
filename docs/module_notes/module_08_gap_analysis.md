@@ -24,10 +24,10 @@ simulation and needs no bench time.
 | S18.3 raw PWM, zero-centred | u = 50 sin ωt at **300, 200, 100 s**, settled records | Sammy, 11 Nov: **100, 200, 500 s**, u = 50; 3, 3 and 2 cycles fitted | Done: 500 s used in place of 300 s (see the check below) |
 | S18.3 one-lump simulator table | 6 runs in the course simulator, χc 0.23 and 0.46 | Sammy fitted the one-lump model in Python instead | Partly: course simulator table not filled |
 | S18.4 raw PWM, positive only | 100 s, PWM stays positive, mean TEC near 40 °C | Sammy's page has predictions only, no run | Missing |
-| S18.5, S18.6 feedforward | Straight line on the heating branch: ua = (Ta − Troom)/χh, ub = Tb/χh | 2 Nov: inverse of the measured steady-state curve, both branches (what the old page asked for) | Done the earlier way: the page changed after the 2 Nov run |
+| S18.5, S18.6 feedforward | Straight line on the heating branch: ua = (Ta − Troom)/χh, ub = Tb/χh | 2 Nov: inverse of the measured steady-state curve (what the old page asked for); the setpoint never goes below room, so only the heating branch was used | Done: the logged command equals the new formula (ua 34.86, ub 31.96 against 34.85, 31.92) to within 0.08 counts |
 | S18.7 P vs PI, same Kp, 100 s | P and PI at the same Kp, then tuning trials | 2 Nov: P and PI both Kp 12 (Ki 0 and 0.2) | Comparison done; no tuning trials (one gain pair used throughout) |
 | S18.7 PI at 200 and 300 s | Start with the 100 s gains, retune if needed | 300 s on 4 Nov, Kp 12, Ki 0.2 | 300 s done, 200 s missing |
-| S18.8 tracking tables | Mean error, amplitude ratio, lag to setpoint, RMS error | Data exist for 100 and 300 s; numbers not yet tabulated | Partly: analysis only |
+| S18.8 tracking tables | Mean error, amplitude ratio, lag to setpoint, RMS error | `module_08_control_comparison.md`, `angstrom_tracking.txt` | Done for every run we have; 200 s and positive-only rows pending |
 | Focused 100 s P/PI simulation | Course six-sensor simulator, P and PI at the same Kp | Not done | Missing (simulator only) |
 | S18.9 pilot at 100 s | At least 5 settled cycles, 3 or more sensors | 2 Nov PI 100 s, 5 settled cycles, all 5 sensors | Done |
 | S18.10 pilot at 200 s | Same, at 200 s | Nothing usable (4 Nov fast test had one 200 s cycle) | Missing |
@@ -38,9 +38,9 @@ simulation and needs no bench time.
 | Stage 5, 500 s | Same | **480 s** on 2 Nov and 11 Nov, and Sammy's run today | Done: 480 s used for 500 s (the list changed after these runs) |
 | Extra periods | Not asked for | 180 s and 240 s (4 Nov, 10 Nov) | Keep as supporting data |
 | Stage 6 fits | q, q′, κ, ν, mean-profile m, checks | Done for every period we have | Done |
-| Stage 6 characteristic-length plot | 1/m, 1/q, 1/q′ curves from our κ, ν over 100 to 500 s, with fitted points | Not done | Missing (analysis only) |
-| Stage 6 matched 300 s comparison | Theory traces, measured traces and the course simulator at 300 s | Theory and data overlay exist (`model_compare_*`); simulator part not done | Partly |
-| S18 evidence table | One row per step S18.1 to S18.10 with links | Our notes have it all but not as this table | Partly: analysis only |
+| Stage 6 characteristic-length plot | 1/m, 1/q, 1/q′ curves from our κ, ν over 100 to 500 s, with fitted points | `characteristic_lengths.png`, `characteristic_lengths.txt` | Done |
+| Stage 6 matched 300 s comparison | Theory traces, measured traces and the course simulator at 300 s | Theory traces and overlay done (`stage6_300s_theory.png`, `stage6_300s_overlay.png`); simulator part being added | Partly |
+| S18 evidence table | One row per step S18.1 to S18.10 with links | `module_08_s18_evidence_table.md` | Done (S18.4 and S18.10 rows pending their runs) |
 | A5 | New 4-question format, about 4 to 6 pages, **Mon 23 Nov 9:05** | Old-format A5 | Missing (rewrite) |
 
 ## What Sammy is running today
@@ -97,11 +97,14 @@ for in the control comparisons.
 
 **Open-loop method (S18.5, S18.6).** The 2 Nov open-loop trial inverted the
 full Module 4 heating and cooling curve, which is what the page asked for then.
-The new page uses a heating-only command (it would be 35 + 32 sin ωt counts for
-our χh and room temperature). We keep the 2 Nov trial and note the difference.
+Because the setpoint never goes below room, only the heating branch was used,
+and that branch is nearly straight: the logged command equals the new page's
+heating-only formula, 34.85 + 31.92 sin ωt counts, to within 0.08 counts. So
+the 2 Nov trial is the new S18.6 trial, not just an older version of it.
 
 ## What needs no bench time (we can do this now)
 
-S18 evidence table, S18.8 tracking numbers, the course simulator runs (one-lump
-table and the 100 s P/PI comparison), the characteristic-length plot, the 300 s
-three-way comparison, and the A5 rewrite.
+Done on 16 Nov: S18 evidence table, S18.8 tracking numbers, characteristic-length
+plot, 300 s theory and overlay, no-T2 check. Still open: the course simulator
+runs (one-lump table, 100 s P/PI comparison, 300 s simulator overlay) and the A5
+rewrite.

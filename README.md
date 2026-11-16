@@ -392,9 +392,13 @@ python3 python/analysis/angstrom_fit.py <run.csv> --mode PI --period <P> --cycle
 python3 python/analysis/angstrom_finite_fit.py data/module_08/angstrom_fit_<run>_PI_<P>s.csv ... --length-mm 281.9 --dx-mm 1
 # 3. mean temperatures against the finite insulated-tip rod (mu = mL, m)
 python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_<run>_PI_<P>s.csv ... [--exclude T2]
-# 4. Stage 6: characteristic lengths and the kappa, nu pair; 300 s theory and overlay; T2 check
+# 4. Stage 6: common systematic, characteristic lengths and the kappa, nu pair;
+#    300 s theory, overlay and course-simulator comparison; T2 check
+python3 python/analysis/part2_parameters.py --draws 2000 --seed 1
+python3 python/analysis/part2_parameters.py --draws 2000 --seed 1 --weighting measurement
 python3 python/analysis/characteristic_lengths.py
 python3 python/analysis/stage6_300s.py
+python3 python/analysis/stage6_300s_sim.py
 python3 python/analysis/angstrom_noT2_check.py
 # 5. S18.3 and S18.6 to S18.8 tracking numbers (notes: docs/module_notes/module_08_control_comparison.md)
 python3 python/analysis/angstrom_tracking.py
@@ -405,7 +409,8 @@ Part II (k and h; draft packet in
 exact commands in its section 10):
 
 ```bash
-# 6. parameter table, k = kappa rho c, h = nu rho c A/P, Monte Carlo errors incl. positions
+# 6. parameter table, k = kappa rho c, h = nu rho c A/P (same window weights as step 4,
+#    Monte Carlo for the common position, L and D systematic)
 python3 python/analysis/part2_parameters.py --draws 2000 --seed 1
 # 7. rod model driven by the measured T1, against T2..T5 (no fitting)
 python3 python/analysis/angstrom_model_compare.py <run.csv> --room <T> --window <P>:<t0>:<t1> [--mask <mask.csv>]

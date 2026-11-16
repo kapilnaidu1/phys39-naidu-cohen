@@ -16,8 +16,8 @@ Step 1, fitted lengths per retained window:
   leaving T2 out moves the 2 and 4 Nov values by 0.01 1/m or less.
 Step 2, parameters: kappa and nu per window, weighted per period and over all
   nine windows. The chosen pair is the weighted mean of the finite-rod fits;
-  its total error adds the common position systematic from the Monte Carlo in
-  part2_parameters.txt (total^2 - stat^2).
+  its total error adds the common position, L and D systematic from the Monte
+  Carlo in part2_parameters.txt (total^2 - stat^2; same window weights as here).
 Curves: 1/m = sqrt(kappa/nu), q + i q' = sqrt((nu + i w)/kappa), root with
   q > 0, for periods 100 to 500 s; band = 16 to 84 % of 4000 draws of
   (kappa, nu) from independent normals with the total errors.
@@ -68,10 +68,12 @@ def wmean(v, s):
     return m, np.sqrt(1 / np.sum(w)), float(np.sum(w * (np.asarray(v) - m) ** 2))
 
 
-def mc_sys():
-    """Common position systematic for kappa and nu: sqrt(total^2 - stat^2) of the
-    nine-window weighted means in part2_parameters.txt."""
-    s = open(os.path.join(D8, "part2_parameters.txt")).read()
+def mc_sys(fname="part2_parameters.txt"):
+    """Nine-window weighted means from a part2_parameters output, with the common
+    geometry systematic sqrt(total^2 - stat^2). part2_parameters.txt uses the same
+    position weighting as this script (so its means equal ours);
+    part2_parameters_measurement.txt is the measurement-only weighting check."""
+    s = open(os.path.join(D8, fname)).read()
     out = {}
     for name in ("kappa", "nu"):
         m = re.search(rf"over all nine windows.*?\n\s+{name}\s+([\d.]+)\s+stat ([\d.]+)\s+total ([\d.]+)",
@@ -153,8 +155,10 @@ def main():
               f"= {K * 1e5:.2f} +/- {sKt * 1e5:.2f} 1e-5 m2/s")
         print(f"  nu    = {N * 1e3:.2f} +/- {sN * 1e3:.2f} (stat) +/- {sNs * 1e3:.2f} (positions, common) "
               f"= {N * 1e3:.2f} +/- {sNt * 1e3:.2f} 1e-3 1/s")
-        print(f"  Part II Monte Carlo (measurement-only weights): kappa {sysd['kappa'][0]:.3f}, "
-              f"nu {sysd['nu'][0]:.3f}. The 1.3 % kappa difference comes from how the spatial points")
+        meas = mc_sys("part2_parameters_measurement.txt")
+        print(f"  Part II Monte Carlo with measurement-only weights (--weighting measurement): kappa "
+              f"{meas['kappa'][0]:.3f}, nu {meas['nu'][0]:.3f}. The "
+              f"{100 * (K * 1e5 - meas['kappa'][0]) / (K * 1e5):.1f} % kappa difference comes from how the spatial points")
         print("  are weighted: with cycle-to-cycle errors only, chi2 per window is 36 to 590 for 6 dof, so the")
         print("  scatter of the points about the line is not cycle noise; adding the 1 mm position error per")
         print("  point brings chi2 to 10 to 33 for 6 dof. We quote the position-weighted value and carry the")

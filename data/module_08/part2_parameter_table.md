@@ -9,19 +9,19 @@
 | Perimeter P = πD | 40.08 | 0.02 | mm | from D |
 | A/P = R/2 | 3.1892 | 0.0015 | mm | from D |
 | Analysis length L (T1 hole to tip) | 281.9 | 1.3 | mm | ruler; `rod_geometry.csv` |
-| q, q′: 2 Nov 100 s (5 settled cycles) | 18.60, 17.54 | 0.39, 0.72 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261102_094506_PI_100s.csv` |
-| q, q′: 2 Nov 480 s (5 settled cycles) | 9.09, 7.75 | 0.24, 0.17 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261102_094506_PI_480s.csv` |
-| q, q′: 4 Nov 180 s (5 settled cycles) | 13.97, 13.52 | 0.38, 0.39 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261104_092527_PI_180s.csv` |
-| q, q′: 4 Nov 240 s (5 settled cycles) | 12.44, 11.37 | 0.20, 0.28 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261104_092527_PI_240s.csv` |
-| q, q′: 4 Nov 300 s (6 settled cycles) | 11.05, 10.22 | 0.20, 0.25 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261104_110306_PI_300s.csv` |
-| q, q′: 10 Nov 480 s (3 settled cycles) | 9.29, 7.94 | 0.16, 0.29 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261110_164057_PI_480s.csv` |
-| q, q′: 10 Nov 240 s (6 settled cycles) | 12.53, 11.58 | 0.24, 0.19 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261110_164057_PI_240s.csv` |
-| q, q′: 10 Nov 100 s (3 settled cycles) | 18.72, 18.21 | 0.39, 0.24 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261110_164057_PI_100s.csv` |
-| q, q′: 11 Nov 480 s (6 settled cycles) | 9.25, 7.91 | 0.34, 0.22 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261111_094735_PI_480s.csv` |
-| κ = ω/(2qq′) | 9.17 | 0.10 stat, 0.18 total (χ² 3.1/8) | 10⁻⁵ m²/s | derived, weighted over 9 windows |
-| ν = κ(q² − q′²) | 2.02 | 0.23 stat, 0.25 total (χ² 1.4/8) | 10⁻³ 1/s | derived, weighted over 9 windows |
-| ρ (6061-T6) | 2700 | none cited yet | kg/m³ | handbook value used in A4 and A5; source to confirm |
-| c (6061-T6) | 896 | none cited yet | J/(kg K) | handbook value used in A4 and A5; source to confirm |
-| k = κρc | 222 | 2 stat, 4 total (χ² 3.1/8) | W/(m K) | derived |
-| h = νρcA/P | 15.6 | 1.8 stat, 1.9 total (χ² 1.4/8) | W/(m² K) | derived |
+| q, q′: 2 Nov 100 s (5 settled cycles) | 18.55, 17.39 | 0.29, 0.31 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261102_094506_PI_100s.csv` |
+| q, q′: 2 Nov 480 s (5 settled cycles) | 9.02, 7.72 | 0.18, 0.13 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261102_094506_PI_480s.csv` |
+| q, q′: 4 Nov 180 s (5 settled cycles) | 14.13, 13.44 | 0.23, 0.20 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261104_092527_PI_180s.csv` |
+| q, q′: 4 Nov 240 s (5 settled cycles) | 12.30, 11.37 | 0.15, 0.15 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261104_092527_PI_240s.csv` |
+| q, q′: 4 Nov 300 s (6 settled cycles) | 10.94, 10.27 | 0.12, 0.12 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261104_110306_PI_300s.csv` |
+| q, q′: 10 Nov 480 s (3 settled cycles) | 9.05, 7.85 | 0.11, 0.13 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261110_164057_PI_480s.csv` |
+| q, q′: 10 Nov 240 s (6 settled cycles) | 12.39, 11.60 | 0.14, 0.12 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261110_164057_PI_240s.csv` |
+| q, q′: 10 Nov 100 s (3 settled cycles) | 18.75, 18.06 | 0.23, 0.22 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261110_164057_PI_100s.csv` |
+| q, q′: 11 Nov 480 s (6 settled cycles) | 9.05, 7.80 | 0.26, 0.19 (stat) | 1/m | finite-rod fit of `angstrom_fit_angstrom_live_20261111_094735_PI_480s.csv` |
+| κ = ω/(2qq′) | 9.29 | 0.06 stat, 0.15 total (χ² 6.4/8) | 10⁻⁵ m²/s | derived, weighted over 9 windows (positions weighting) |
+| ν = κ(q² − q′²) | 1.83 | 0.15 stat, 0.15 total (χ² 5.4/8) | 10⁻³ 1/s | derived, weighted over 9 windows (positions weighting) |
+| ρ (6061-T6) | 2700 | none given (typical value) | kg/m³ | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values): 2.7 g/cc |
+| c (6061-T6) | 896 | none given (typical value) | J/(kg K) | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values): 0.896 J/g-°C |
+| k = κρc | 225 | 1 stat, 4 total (χ² 6.4/8) | W/(m K) | derived |
+| h = νρcA/P | 14.1 | 1.1 stat, 1.1 total (χ² 5.4/8) | W/(m² K) | derived |
 | k, literature (6061-T6) | 167 (166 to 172 over 0 to 100 °C) | | W/(m K) | Lienhard, *A Heat Transfer Textbook*, Table A.1, as cited in A4 |

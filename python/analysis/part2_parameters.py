@@ -20,17 +20,28 @@ METHOD
   [kappa rho c] = m^2/s * kg/m^3 * J/(kg K) = W/(m K);
   [nu rho c R] = s^-1 * kg/m^3 * J/(kg K) * m = W/(m^2 K).
 
-  Monte Carlo: each draw perturbs T2..T5 positions (sd 1 mm each, T1 is
-  x = 0 by definition), L (sd 1.3 mm), D (sd 0.006 mm), B_i and phi_i
-  (their cycle-to-cycle errors, scaled up by sqrt(chi2/dof) of the nominal
-  fit when that exceeds 1, so excess scatter is not hidden), and refits.
+  Weighting (--weighting):
+    positions (default, the quoted values): each window is fitted as in
+      angstrom_finite_fit.py, with the 1 mm position error of T2..T5 added
+      in quadrature to every point and parameter errors scaled by
+      sqrt(chi2/dof) when that exceeds 1. These are the same window values
+      and weights as characteristic_lengths.py, so the combined kappa and nu
+      match the chosen pair there. The Monte Carlo then gives only the
+      common systematic: each draw shifts T2..T5 together (sd 1 mm each, the
+      same holes on every day), L (sd 1.3 mm) and D (sd 0.006 mm), refits
+      every window and repeats the weighted mean.
+    measurement (the earlier Part II default): points carry only their
+      cycle-to-cycle errors; the Monte Carlo draws B_i, phi_i (scaled by
+      sqrt(chi2/dof)) plus the common geometry. Kept as a method check;
+      outputs get the suffix _measurement.
   rho and c carry the fractional uncertainties given by --rho-rel and
-  --c-rel (default 0: no cited uncertainty yet; see the packet).
+  --c-rel (default 0: the cited ASM/MatWeb sheet gives none).
 
 OUTPUT
   data/module_08/part2_parameters.csv      one row per window
   data/module_08/part2_parameter_table.md  the parameter table
   printed summary (also data/module_08/part2_parameters.txt)
+  (with --weighting measurement: part2_parameters_measurement.txt/.csv only)
 """
 
 import argparse
@@ -41,6 +52,10 @@ from contextlib import redirect_stdout
 
 import numpy as np
 from scipy.optimize import least_squares
+
+import sys
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import angstrom_finite_fit as ff      # noqa: E402
 
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 D8 = os.path.join(REPO, "data", "module_08")
@@ -122,7 +137,10 @@ def main():
     ap.add_argument("--seed", type=int, default=1)
     ap.add_argument("--rho-rel", type=float, default=0.0)
     ap.add_argument("--c-rel", type=float, default=0.0)
+    ap.add_argument("--weighting", choices=("positions", "measurement"), default="positions")
     a = ap.parse_args()
+    if a.weighting == "positions":
+        return main_positions(a)
     rng = np.random.default_rng(a.seed)
     (D, sD), (Lmm, sL) = geometry()
     D, sD, L, sL = D / 1000, sD / 1000, Lmm / 1000, sL / 1000
@@ -191,15 +209,81 @@ def main():
         report(rows, comb, D, sD, L, sL, a)
     text = out.getvalue()
     print(text, end="")
-    with open(os.path.join(D8, "part2_parameters.txt"), "w") as fh:
+    save(rows, comb, text, a, suffix="_measurement")
+
+
+def save(rows, comb, text, a, suffix=""):
+    with open(os.path.join(D8, f"part2_parameters{suffix}.txt"), "w") as fh:
         fh.write("python3 python/analysis/part2_parameters.py " +
-                 f"--draws {a.draws} --seed {a.seed}\n\n" + text)
+                 f"--draws {a.draws} --seed {a.seed} --weighting {a.weighting}\n\n" + text)
     cols = list(rows[0].keys())
-    with open(os.path.join(D8, "part2_parameters.csv"), "w", newline="") as fh:
+    with open(os.path.join(D8, f"part2_parameters{suffix}.csv"), "w", newline="") as fh:
         wr = csv.DictWriter(fh, fieldnames=cols)
         wr.writeheader()
         for r in rows:
             wr.writerow({k: (f"{v:.6g}" if isinstance(v, float) else v) for k, v in r.items()})
+
+
+def main_positions(a):
+    """Window values and weights as in characteristic_lengths.py (1 mm position
+    error per point, errors scaled by sqrt(chi2/dof)); Monte Carlo for the
+    common geometry systematic only."""
+    rng = np.random.default_rng(a.seed)
+    (D, sD), (Lmm, sL) = geometry()
+    D, sD, L, sL = D / 1000, sD / 1000, Lmm / 1000, sL / 1000
+    R = D / 2
+    dxp = 1e-3
+    dx_nom = np.array([0.0, dxp, dxp, dxp, dxp])
+    data, rows = [], []
+    for label, fname, ncyc, troom in WINDOWS:
+        x, B, sB, phi, sphi = load(os.path.join(D8, fname))
+        P = period_of(fname)
+        w = 2 * np.pi / P
+        q, sq, qp, sqp, kap, skap, nu, snu, chi2, dof = ff.fit(x, B, sB, phi, sphi, w, L, dx_nom, True)
+        k, h = kap * RHO * C_P, nu * RHO * C_P * R / 2
+        nk = nu / kap
+        snk = np.sqrt((2 * q * sq) ** 2 + (2 * qp * sqp) ** 2)
+        data.append((x, B, sB, phi, sphi, w))
+        rows.append(dict(window=label, file=fname, period_s=P, omega=w, cycles=ncyc, room_C=troom,
+                         q=q, qp=qp, kappa=kap, nu=nu, k=k, h=h, nu_over_kappa=nk, chi2=chi2, dof=dof,
+                         err_scale=max(1.0, np.sqrt(chi2 / dof)),
+                         s_q=sq, s_qp=sqp, s_kappa=skap, s_nu=snu, s_k=skap * RHO * C_P,
+                         s_h=snu * RHO * C_P * R / 2, s_nu_over_kappa=snk))
+    keys = ["q", "qp", "kappa", "nu", "k", "h", "nu_over_kappa"]
+    n = len(rows)
+    nom = np.array([[r[k] for k in keys] for r in rows])
+    sd_stat = np.array([[r["s_" + k] for k in keys] for r in rows])
+    sysd = np.zeros((a.draws, n, len(keys)))
+    for i in range(a.draws):
+        shift = np.r_[0.0, rng.normal(0, dxp, 4)]
+        Ld = L + rng.normal(0, sL)
+        Rd = (D + rng.normal(0, sD)) / 2
+        rho = RHO * (1 + rng.normal(0, a.rho_rel)) if a.rho_rel else RHO
+        c = C_P * (1 + rng.normal(0, a.c_rel)) if a.c_rel else C_P
+        for j, (x, B, sB, phi, sphi, w) in enumerate(data):
+            q, _, qp, _, kap, _, nu, _, _, _ = ff.fit(x + shift, B, sB, phi, sphi, w, Ld, dx_nom, True)
+            sysd[i, j] = (q, qp, kap, nu, kap * rho * c, nu * rho * c * Rd / 2, nu / kap)
+    sd_sys = sysd.std(axis=0)
+    for j, r in enumerate(rows):
+        for m, key in enumerate(keys):
+            r["s_" + key + "_total"] = float(np.hypot(sd_stat[j, m], sd_sys[j, m]))
+    comb = {}
+    for tag, sel in (("all", np.ones(n, bool)),
+                     ("ge5", np.array([r["cycles"] >= 5 for r in rows]))):
+        for m, key in enumerate(keys):
+            wts = 1 / sd_stat[sel, m] ** 2
+            v = nom[sel, m]
+            mean = np.sum(wts * v) / np.sum(wts)
+            s_stat = np.sqrt(1 / np.sum(wts))
+            chi2 = float(np.sum(wts * (v - mean) ** 2))
+            per_draw = (sysd[:, sel, m] * wts).sum(axis=1) / wts.sum()
+            comb[(tag, key)] = (mean, s_stat, float(np.hypot(s_stat, per_draw.std())), chi2, int(sel.sum()) - 1)
+    out = io.StringIO()
+    with redirect_stdout(out):
+        report(rows, comb, D, sD, L, sL, a)
+    text = out.getvalue()
+    print(text, end="")
+    save(rows, comb, text, a)
     write_table(rows, comb, D, sD, L, sL, a)
 
 
@@ -211,8 +295,13 @@ def report(rows, comb, D, sD, L, sL, a):
           f" L = {L*1e3:.1f} +/- {sL*1e3:.1f} mm; T2..T5 positions +/-1 mm")
     print(f"rho = {RHO:.0f} kg/m3 (rel. err {a.rho_rel:g}), c = {C_P:.0f} J/(kg K)"
           f" (rel. err {a.c_rel:g}); literature k = {K_LIT:.0f} W/(m K)")
-    print("stat = measurement scatter only (scaled by sqrt(chi2/dof) when > 1);"
-          " tot = stat plus one common draw of positions, L, D (and rho, c) per iteration.\n")
+    if a.weighting == "positions":
+        print("weighting: positions. stat = fit error with the 1 mm position error of T2..T5 in quadrature"
+              " (scaled by sqrt(chi2/dof) when > 1), as in characteristic_lengths.py;"
+              " tot = stat plus the common shift of positions, L, D (and rho, c) from the Monte Carlo.\n")
+    else:
+        print("weighting: measurement. stat = measurement scatter only (scaled by sqrt(chi2/dof) when > 1);"
+              " tot = stat plus one common draw of positions, L, D (and rho, c) per iteration.\n")
     print(f"{'window':<13} {'cyc':>3} {'q (1/m)':>11} {'q_p (1/m)':>11} {'kappa 1e-5 stat/tot':>21}"
           f" {'nu 1e-3/s stat':>15} {'k W/mK stat/tot':>16} {'h W/m2K stat':>13} {'chi2/dof':>8}")
     for r in rows:
@@ -220,8 +309,11 @@ def report(rows, comb, D, sD, L, sL, a):
               f" {r['qp']:6.2f}+/-{r['s_qp']:.2f} {r['kappa']*1e5:6.2f} {r['s_kappa']*1e5:.2f}/{r['s_kappa_total']*1e5:.2f}"
               f"     {r['nu']*1e3:5.2f}+/-{r['s_nu']*1e3:.2f} {r['k']:6.0f} {r['s_k']:.0f}/{r['s_k_total']:.0f}"
               f"     {r['h']:5.1f}+/-{r['s_h']:.1f} {r['chi2']:5.1f}/{r['dof']}")
-    print("\n(kappa with the 1 mm position error added in quadrature instead, as in"
-          " angstrom_finite_fit.py: " + ", ".join(f"{r['kappa_dx_quadrature']*1e5:.2f}" for r in rows) + ")\n")
+    if "kappa_dx_quadrature" in rows[0]:
+        print("\n(kappa with the 1 mm position error added in quadrature instead, as in"
+              " angstrom_finite_fit.py: " + ", ".join(f"{r['kappa_dx_quadrature']*1e5:.2f}" for r in rows) + ")\n")
+    else:
+        print()
     for tag, name in (("all", "all nine windows"), ("ge5", "the six windows with >= 5 settled cycles")):
         print(f"Weighted means over {name} (weights from stat errors):")
         for key, scale, unit in (("kappa", 1e5, "1e-5 m2/s"), ("nu", 1e3, "1e-3 1/s"),
@@ -314,15 +406,16 @@ def write_table(rows, comb, D, sD, L, sL, a):
         lines.append(f"| q, q′: {r['window']} ({r['cycles']} settled cycles) | {r['q']:.2f}, {r['qp']:.2f} |"
                      f" {r['s_q']:.2f}, {r['s_qp']:.2f} (stat) | 1/m | finite-rod fit of `{r['file']}` |")
     for key, label, sc, unit, src in (
-            ("kappa", "κ = ω/(2qq′)", 1e5, "10⁻⁵ m²/s", "derived, weighted over 9 windows"),
-            ("nu", "ν = κ(q² − q′²)", 1e3, "10⁻³ 1/s", "derived, weighted over 9 windows")):
+            ("kappa", "κ = ω/(2qq′)", 1e5, "10⁻⁵ m²/s", f"derived, weighted over 9 windows ({a.weighting} weighting)"),
+            ("nu", "ν = κ(q² − q′²)", 1e3, "10⁻³ 1/s", f"derived, weighted over 9 windows ({a.weighting} weighting)")):
         m, ss, st, chi2, dof = f(key)
         lines.append(f"| {label} | {m*sc:.2f} | {ss*sc:.2f} stat, {st*sc:.2f} total (χ² {chi2:.1f}/{dof}) | {unit} | {src} |")
-    rho_u = f"{a.rho_rel*100:g} %" if a.rho_rel else "none cited yet"
-    c_u = f"{a.c_rel*100:g} %" if a.c_rel else "none cited yet"
+    rho_u = f"{a.rho_rel*100:g} %" if a.rho_rel else "none given (typical value)"
+    c_u = f"{a.c_rel*100:g} %" if a.c_rel else "none given (typical value)"
+    src = "ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values)"
     lines += [
-        f"| ρ (6061-T6) | {RHO:.0f} | {rho_u} | kg/m³ | handbook value used in A4 and A5; source to confirm |",
-        f"| c (6061-T6) | {C_P:.0f} | {c_u} | J/(kg K) | handbook value used in A4 and A5; source to confirm |",
+        f"| ρ (6061-T6) | {RHO:.0f} | {rho_u} | kg/m³ | {src}: 2.7 g/cc |",
+        f"| c (6061-T6) | {C_P:.0f} | {c_u} | J/(kg K) | {src}: 0.896 J/g-°C |",
     ]
     for key, label, unit in (("k", "k = κρc", "W/(m K)"), ("h", "h = νρcA/P", "W/(m² K)")):
         m, ss, st, chi2, dof = f(key)

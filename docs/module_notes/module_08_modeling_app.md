@@ -58,8 +58,11 @@ python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_*_P
 python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_*_PI_*s.csv --exclude T2 --tag noT2
 
 # Stage 6 and the control comparison (added 16 Nov)
+python3 python/analysis/part2_parameters.py --draws 2000 --seed 1   # common systematic (run before the next line)
+python3 python/analysis/part2_parameters.py --draws 2000 --seed 1 --weighting measurement   # weighting check
 python3 python/analysis/characteristic_lengths.py   # 1/m, 1/q, 1/q' per window, kappa and nu pair, length plot
 python3 python/analysis/stage6_300s.py              # theory T(x,t) at 300 s and overlay on the measured traces
+python3 python/analysis/stage6_300s_sim.py          # 300 s: measured vs course simulator
 python3 python/analysis/angstrom_noT2_check.py      # kappa with and without T2
 python3 python/analysis/angstrom_tracking.py        # S18.3 and S18.6 to S18.8 tracking numbers
 ```
@@ -86,45 +89,53 @@ All PI, Ta 40 °C, Tb 16 °C. κ in 10⁻⁵ m²/s, ν in 10⁻³ s⁻¹, q and 
 
 q and q′ are the semi-infinite slopes from `angstrom_fit.py`.
 
-- κ, all eight (finite rod): weighted mean **9.29 ± 0.06**, χ² = 6.5 for 7 degrees
-  of freedom. Only the six windows with 5 or more settled cycles: 9.30 ± 0.07,
-  χ² = 6.3 for 5. Either way the periods and days agree. This is 35 % above the
-  handbook 6061-T6 value (6.9).
-- ν has 30 to 60 % errors: it is a small difference of two nearly equal numbers.
+- κ, all nine windows (finite rod): weighted mean **9.29 ± 0.06** (stat)
+  ± 0.14 (common position systematic), χ² = 6.4 for 8 degrees of freedom. Only
+  the six windows with 5 or more settled cycles: 9.30. Either way the periods
+  and days agree. This is 35 % above the handbook 6061-T6 value (6.9).
+- ν, all nine: **1.83 ± 0.15 × 10⁻³ s⁻¹** (χ² 5.4/8). Single windows have 15 to
+  46 % errors: ν is a small difference of two nearly equal numbers.
 
-**Mean profile, m = μ/L (m⁻¹)**, against Module 7 (4.117 ± 0.07) and √(q² − q′²):
+**Mean profile, m = μ/L (m⁻¹)**, T2 left out of every window (its mean is off
+on 10 and 11 Nov), against Module 7 (4.117 ± 0.07) and √(ν/κ) from the
+finite-rod fit of the same window (`characteristic_lengths.txt`):
 
-| Run | Period | m, mean profile | χ²/dof | √(q² − q′²) |
+| Run | Period | m, mean profile | χ²/dof | √(ν/κ), same window |
 |---|---|---|---|---|
-| 2 Nov | 100 s | 4.34 ± 0.16 | 34.9/3 | 6.5 ± 1.2 |
-| 2 Nov | 480 s | 4.08 ± 0.21 | 0.6/3 | 5.1 ± 0.4 |
-| 4 Nov | 180 s | 4.30 ± 0.11 | 2.1/3 | 4.4 ± 1.0 |
-| 4 Nov | 240 s | 4.16 ± 0.09 | 5.6/3 | 5.0 ± 0.5 |
-| 4 Nov | 300 s | 3.79 ± 0.08 | 10.0/3 | 4.4 ± 0.5 |
-| 10 Nov, T2 excluded | 480 s | 4.28 ± 0.11 | 1.1/2 | 4.9 ± 0.4 |
-| 10 Nov, T2 excluded | 240 s | 4.61 ± 0.07 | 2.5/2 | 4.6 ± 0.5 |
-| 10 Nov, T2 excluded | 100 s | 4.57 ± 0.07 | 5.1/2 | 5.0 ± 1.2 |
+| 2 Nov | 100 s | 4.33 ± 0.20 | 33.0/2 | 6.45 |
+| 10 Nov | 100 s | 4.57 ± 0.07 | 5.1/2 | 5.04 |
+| 4 Nov | 180 s | 4.29 ± 0.12 | 1.8/2 | 4.34 |
+| 4 Nov | 240 s | 4.15 ± 0.10 | 5.1/2 | 4.70 |
+| 10 Nov | 240 s | 4.61 ± 0.07 | 2.5/2 | 4.35 |
+| 4 Nov | 300 s | 3.79 ± 0.10 | 9.7/2 | 3.76 |
+| 2 Nov | 480 s | 4.07 ± 0.21 | 0.5/2 | 4.66 |
+| 10 Nov | 480 s | 4.28 ± 0.11 | 1.1/2 | 4.50 |
+| 11 Nov | 480 s | 4.21 ± 0.11 | 6.4/2 | 4.60 |
 
-- Mean-profile m: average 4.27, run-to-run sd 0.26 (so about ±0.09 on the
-  average), much more scatter than the single-fit errors (weighted χ² = 78 for 7).
-  It agrees with Module 7's 4.12. Changing T∞ by ±0.1 °C moves m by only ±0.03.
-  The 4 Nov 300 s value is the lowest; that run started with the rod still warm
-  and used the morning's room temperature.
-- Angstrom m = √(q² − q′²): weighted mean 4.85 ± 0.18 (χ² = 4.0 for 7). That is
-  about 0.6 m⁻¹ (3σ) above the mean-profile value. Each single value is weak
-  because q² − q′² is a small difference.
+- Mean-profile m: weighted 4.35 ± 0.09 (error scaled for χ² 62/8), run-to-run
+  sd 0.25, much more scatter than the single-fit errors. Changing T∞ by
+  ±0.1 °C moves m by only ±0.03. The 4 Nov 300 s value is the lowest; that run
+  started with the rod still warm and used the morning's room temperature.
+- From the chosen pair, √(ν/κ) = 4.44 ± 0.18. The heat loss the mean profile
+  implies, κm² = 1.76 × 10⁻³ s⁻¹, is 0.5σ from ν = 1.83 × 10⁻³ s⁻¹, so the
+  oscillation and the mean profile agree. Module 7's 4.117 is 1.7σ below the
+  pair. Single-window √(ν/κ) values are weak because q² − q′² is a small
+  difference.
 
 **Update, 16 November (nine windows, `characteristic_lengths.txt`).** With the
 11 Nov 480 s window added, the finite-rod κ over all nine windows is
 9.29 ± 0.06 (stat), χ² = 6.4 for 8; adding the common position error from the
-Part II Monte Carlo gives **κ = 9.29 ± 0.16** and **ν = 1.83 ± 0.16 × 10⁻³ s⁻¹**.
-This is the pair used for the curves and the 300 s comparison. The Part II
-Monte Carlo with measurement-only weights gives 9.17; the difference is how the
-spatial points are weighted and lies inside the quoted error. The period that
+Part II Monte Carlo gives **κ = 9.29 ± 0.15** and **ν = 1.83 ± 0.15 × 10⁻³ s⁻¹**.
+This is the pair used everywhere: the curves, the 300 s comparison and Part II
+(`part2_parameters.py` now uses the same window weights). A common stretch of
+the spacing changes κ but cancels in ν, which is why the systematic is 0.14 on
+κ and essentially zero on ν. Weighting the points by cycle-to-cycle errors only
+(`part2_parameters.py --weighting measurement`) gives 9.17; the difference is
+how the spatial points are weighted and lies inside the quoted error. The period that
 departs most is 100 s (9.43 ± 0.13, 1.1σ). With the finite-rod q and q′,
-m = √(ν/κ) = 4.44 ± 0.20 m⁻¹, which agrees with the mean profiles (4.35 ± 0.09,
-T2 left out for every window) within 0.4σ; the semi-infinite slopes above give
-the larger 4.85 because the tip lowers q more than q′ at 480 s. Leaving T2 out
+m = √(ν/κ) = 4.44 ± 0.18 m⁻¹, which agrees with the mean profiles (4.35 ± 0.09,
+T2 left out for every window); the earlier semi-infinite slopes gave a larger
+4.85 because the tip lowers q more than q′ at 480 s. Leaving T2 out
 of the amplitude and phase fits changes κ by −0.1 % overall (−0.8 to +0.3 % per
 window, `angstrom_noT2_check.txt`) and brings each window's χ² down to 1 to 4
 for 4 degrees of freedom, so T2 carries most of the point scatter but does not
@@ -144,13 +155,64 @@ settling mean (1/ν is about 9 min) are the likely causes, not the oscillation.
 One radian of lag is reached at ℓ_phase = 98 mm, just inside T5 (101.6 mm), where
 the predicted swing is still 2.1 °C, far above the 0.06 °C fit residual.
 
+
+## Stage 6 item 5: experiment vs course simulator at 300 s
+
+`python/analysis/stage6_300s_sim.py` → `data/module_08/stage6_300s_sim.txt`,
+`docs/figures/module_08/stage6_300s_sim.png`.
+
+![300 s, measured vs course simulator](../figures/module_08/stage6_300s_sim.png)
+
+**What goes in.** Experiment: the 4 Nov 300 s run, cycles 2 to 7, offsets
+applied, PI on the TEC thermistor with Kp 12 counts/°C and Ki 0.2
+counts/(°C s). Simulator (`data/module_08/simulator/README.md`): the course
+TEC-rod model at 300 s, PI on its rod-base sensor T0 with the same gains
+converted to its units (12 → 4.71 %/°C, 0.2 → 0.0784 %/(°C s)), cycles 10 to
+14. Its rod parameters are its built-in aluminium values, not fitted to our
+data; ambient is fixed at 22 °C; its sensor positions cannot be edited, so the
+rod temperature was read at our five positions with its own `rodTempAt()`.
+Nothing in the simulator was tuned to match us, so this is an independent
+comparison, not a consistency check. Both are aligned on their own requested
+setpoint, so a difference in boundary lag stays visible.
+
+**Rod boundary first.** The simulator's rod base swings 14.05 °C (0.88 of
+Tb) and lags the setpoint by 8 s, because its controller sits on the rod base.
+Our TEC thermistor does about as well (0.97 of Tb, 12 s), but our T1 in the
+first hole swings only 6.46 °C (0.40 of Tb), 38 s behind the setpoint, and its
+mean is 36.7 °C instead of 40. That gap is a boundary-control difference: the
+thermal link from the TEC plate to the first hole, which the simulator does not
+have. It is not a rod-transport difference, and it is why the Angstrom
+analysis uses the measured T1 as the boundary.
+
+**Rod transport, relative to x = 0.**
+
+| | B5/B1 | lag T1 to T5 | q, q′ over 0 to 101.6 mm (1/m) | m = √(q² − q′²) | κ |
+|---|---|---|---|---|---|
+| Measured, 4 Nov 300 s | 0.322 | 1.047 rad (50.0 s) | 11.27, 10.35 | 4.46 | 8.98 × 10⁻⁵ (unweighted, semi-infinite; 9.33 finite-rod fit) |
+| Course simulator | 0.277 | 1.191 rad (56.9 s) | 12.62, 11.72 | 4.68 | 7.08 × 10⁻⁵ (its own aluminium) |
+
+- **Agreement:** the same shape. Both decay exponentially and lag linearly
+  with distance, and the ratio of side loss to diffusion is close
+  (m = 4.46 against 4.68 m⁻¹, q/q′ = 1.09 against 1.08).
+- **Discrepancy:** the simulator's aluminium has κ = 7.08 × 10⁻⁵ m²/s, within
+  3 % of the handbook 6.90, and heat spreads more slowly in it: its swing falls
+  to 0.277 by 101.6 mm against our 0.322, and it lags 0.14 rad (7 s) more.
+  Our rod behaves as if κ were 31 % higher than the simulator's. That is our
+  35 % excess over the handbook seen from the other side, and it is far larger
+  than the fit errors (κ = 9.33 ± 0.15 at this period).
+- **Next measurement that would best resolve it:** run the same apparatus and
+  analysis on a second rod of known, certified alloy. If it also comes out
+  about 35 % high, the cause is in our sensors or their contact; if it gives its
+  handbook value, our rod is not 6061-T6. That separates the two candidates
+  with the equipment we already have.
+
 ## Approximation checks
 
 - **Finite length.** Finite-rod against semi-infinite κ: under 1 % at 100 to 300 s,
   about 5 % at 480 s (8.93 to 9.40 and 8.78 to 9.22). The finite-rod value is used.
 - **Transverse Biot number.** Bi = (ν/κ)R²/4 with R = 6.378 mm: 1.4 × 10⁻⁴ to
-  4.2 × 10⁻⁴ for every window. That is far below 0.1, so the cross-section is
-  isothermal and the 1-D model holds.
+  4.2 × 10⁻⁴ for every window, 2.0 × 10⁻⁴ from the chosen pair. That is far
+  below 0.1, so the cross-section is isothermal and the 1-D model holds.
 - **Residuals.** The joint amplitude and phase fits have χ² of 9.6 to 25.3 for 6
   degrees of freedom, and errors are scaled up by √(χ²/dof) where that exceeds 1. Mean-profile
   residuals on 2 and 4 Nov are under 0.11 °C except T3 at 2 Nov 100 s (+0.23 °C).

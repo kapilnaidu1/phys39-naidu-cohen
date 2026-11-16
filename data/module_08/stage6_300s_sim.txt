@@ -1,0 +1,28 @@
+Stage 6 item 5: experiment vs course simulator at 300 s (common time fit)
+experiment angstrom_live_20261104_110306.csv 887.2-2687.2 s; simulator stage6_E300_PI_kp4.71_ki0.0784.csv 2700-4200 s
+
+Experiment (offsets applied)
+channel  x(mm)   mean(C)   B(C)  B/Tb   lag behind setpoint (rad, s)   B/B(x=0)  lag vs x=0 (rad)
+TEC               39.94   15.52  0.970   0.250    12.0               
+T1         0.0    36.67    6.46  0.403   0.804    38.4               1.000   0.000
+T2        25.4    36.02    5.03  0.315   1.043    49.8               0.780   0.239
+T3        50.8    35.47    3.72  0.232   1.320    63.0               0.576   0.515
+T4        76.2    34.79    2.78  0.173   1.578    75.3               0.430   0.773
+T5       101.6    34.43    2.08  0.130   1.851    88.4               0.322   1.047
+
+Simulator
+channel   x(mm)   mean(C)   B(C)  B/Tb   lag behind setpoint (rad, s)   B/B(x=0)  lag vs x=0 (rad)
+plate              40.73   16.16  1.010   0.050     2.4               
+T0 sensor          40.00   14.04  0.877   0.211    10.1               
+x=0           0    40.00   14.05  0.878   0.169     8.1               1.000   0.000
+x=25.4     25.4    38.47   10.22  0.639   0.469    22.4               0.727   0.300
+x=50.8     50.8    37.13    7.43  0.464   0.767    36.6               0.528   0.598
+x=76.2     76.2    35.97    5.39  0.337   1.064    50.8               0.384   0.895
+x=101.6   101.6    34.98    3.89  0.243   1.360    64.9               0.277   1.191
+
+Semi-infinite spatial fits over 0 to 101.6 mm (unweighted, for comparison only):
+experiment: q = 11.27 1/m, q' = 10.35 1/m, kappa = 8.982e-05 m2/s
+simulator:  q = 12.62 1/m, q' = 11.72 1/m, kappa = 7.079e-05 m2/s
+
+The simulator's rod parameters are its built-in aluminium values, not fitted to our data,
+so this is an independent comparison, not a consistency check.

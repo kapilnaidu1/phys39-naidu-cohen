@@ -7,6 +7,14 @@ number below comes from a file in this repository; the file is named next to
 it. The running bench log with every detail is `module_08_angstrom.md`, the
 analysis app note is `module_08_modeling_app.md`.
 
+Added 16 November, after the course page was rewritten:
+`module_08_gap_analysis.md` (what the new page asks for against what we have),
+`module_08_s18_evidence_table.md` (one row per step S18.1 to S18.10),
+`module_08_control_comparison.md` (S18.3 to S18.8 tracking tables),
+`data/module_08/simulator/README.md` (course simulator runs), and the Stage 6
+figures `characteristic_lengths.png`, `stage6_300s_theory.png`,
+`stage6_300s_overlay.png` and `stage6_300s_sim.png` in `docs/figures/module_08/`.
+
 All runs: PI control, Ta = 40 °C, Tb = 16 °C (setpoint 24 to 56 °C), Kp 12,
 Ki 0.2, cooling multiplier r = 2.771, unless stated.
 
@@ -16,13 +24,15 @@ Ki 0.2, cooling multiplier r = 2.771, unless stated.
 
 1. Five forcing periods (100, 180, 240, 300, 480 s) on four days, nine fit
    windows, all give the same thermal diffusivity:
-   **κ = (9.29 ± 0.06) × 10⁻⁵ m²/s** (finite-rod fits, χ² = 6.5 for 8).
-2. The heat-loss rate is ν ≈ 2 × 10⁻³ s⁻¹ (30 to 60 % error per window, because
-   it is a small difference q² − q′²).
-3. The mean temperature profile gives m = 4.27 m⁻¹ (run-to-run sd 0.26), which
-   agrees with Module 7's 4.117 ± 0.07 m⁻¹.
+   **κ = (9.29 ± 0.15) × 10⁻⁵ m²/s** (finite-rod fits, χ² = 6.4 for 8; ± 0.06
+   statistical and ± 0.14 common position systematic).
+2. The heat-loss rate is **ν = (1.83 ± 0.15) × 10⁻³ s⁻¹** (each window alone has
+   15 to 46 % error, because ν comes from the small difference q² − q′²).
+3. The mean temperature profile gives m = 4.35 ± 0.09 m⁻¹ (without T2,
+   run-to-run sd 0.25), which agrees with √(ν/κ) = 4.44 ± 0.18 m⁻¹ from the
+   oscillation; Module 7's full-length 4.117 ± 0.07 m⁻¹ is 1.7σ below that.
 4. The 1-D model is valid: finite-length effect at T5 is 0.1 % (100 s) to 4 %
-   (480 s), transverse Biot number about 2 × 10⁻⁴.
+   (480 s), transverse Biot number 2.0 × 10⁻⁴.
 5. κ is 35 % above the handbook value for 6061-T6 (6.90 × 10⁻⁵ m²/s, from
    k = 167 W/(m K), ρ = 2700 kg/m³, c = 896 J/(kg K), ASM/MatWeb 6061-T6 data
    sheet). The cause is not found yet; sensor spacing was ruled out by
@@ -92,6 +102,11 @@ the ±255 clamp.
 
 **Step 4. Open-loop feedforward.** u_ff = f⁻¹(T_set − T_room), a piecewise-linear
 inverse of the Module 4 steady-state curve (`data/module_04/steady_state.csv`).
+The setpoint never goes below room temperature, so only the heating branch is
+used, and the logged 2 Nov command equals the rewritten page's straight-line
+formula u = (Ta − T_room)/χh + (Tb/χh) sin ωt = 34.85 + 31.92 sin ωt to within
+0.08 counts over the whole run (`module_08_control_comparison.md`).
+So our open-loop run is the same command the new page asks for.
 Table in the sketch: PWM −65, −49, −32, −16, 0, 12, 25, 38, 50 for ΔT −11.79,
 −8.55, −5.71, −2.64, 0, 6.03, 12.53, 19.07, 25.06 °C. The 2 Nov run asked for ΔT
 from 1.5 to 33.5 °C; the curve only reaches 25.1 °C, so 36 % of OL records used
@@ -257,19 +272,21 @@ Three length scales: ℓ_mean = 1/m (mean falls by e), ℓ_amp = 1/q (swing fall
 by e), ℓ_phase = 1/q′ (one radian of lag; wavelength 2π/q′). With Ω = ω/ν:
 q/m = √[(1 + √(1 + Ω²))/2], q′/m = √[(−1 + √(1 + Ω²))/2].
 
-**Check with our numbers.** Using the combined κ = 9.17 × 10⁻⁵ m²/s and
-ν = 2.02 × 10⁻³ s⁻¹ (`data/module_08/part2_parameters.txt`), m = 4.69 m⁻¹ and
-these formulas predict, against the measured finite-rod values:
+**Check with our numbers.** Using the chosen pair κ = 9.29 × 10⁻⁵ m²/s and
+ν = 1.83 × 10⁻³ s⁻¹ (`data/module_08/characteristic_lengths.txt`), m = 4.44 m⁻¹
+and these formulas predict, against the measured finite-rod values
+(`characteristic_lengths.csv`):
 
 | Period | Ω = ω/ν | predicted q, q′ (1/m) | measured q, q′ (1/m) |
 |---|---|---|---|
-| 100 s | 31.1 | 18.8, 18.2 | 18.60, 17.54 (2 Nov); 18.72, 18.21 (10 Nov) |
-| 180 s | 17.3 | 14.2, 13.4 | 13.97, 13.52 |
-| 240 s | 13.0 | 12.4, 11.5 | 12.44, 11.37 (4 Nov); 12.53, 11.58 (10 Nov) |
-| 300 s | 10.4 | 11.2, 10.2 | 11.05, 10.22 |
-| 480 s | 6.5 | 9.1, 7.8 | 9.09, 7.75 (2 Nov); 9.29, 7.94 (10 Nov); 9.25, 7.91 (11 Nov) |
+| 100 s | 34.3 | 18.66, 18.12 | 18.55, 17.39 (2 Nov); 18.75, 18.06 (10 Nov) |
+| 180 s | 19.1 | 14.07, 13.35 | 14.13, 13.44 |
+| 240 s | 14.3 | 12.29, 11.46 | 12.30, 11.37 (4 Nov); 12.39, 11.60 (10 Nov) |
+| 300 s | 11.4 | 11.09, 10.16 | 10.94, 10.27 |
+| 480 s | 7.1 | 9.00, 7.83 | 9.02, 7.72 (2 Nov); 9.05, 7.85 (10 Nov); 9.05, 7.80 (11 Nov) |
 
-One κ and one ν describe all five periods to about 1 to 4 %.
+One κ and one ν describe all five periods to within 4 % (the largest gap is
+q′ at 100 s on 2 Nov).
 
 ### 7.6 Popup: the three dimensionless lengths for our rod
 
@@ -278,17 +295,18 @@ from measured q and q′ (finite-rod fits) and L = 0.2819 m:
 
 | Period | 1/q (mm) | 1/q′ (mm) | 2π/q′ (mm) | qL | q′L (rad) | q′L/2π | e^(−qL) |
 |---|---|---|---|---|---|---|---|
-| 100 s (2 Nov) | 53.8 | 57.0 | 358 | 5.24 | 4.94 | 0.79 | 0.0053 |
-| 180 s | 71.6 | 74.0 | 465 | 3.94 | 3.81 | 0.61 | 0.020 |
-| 240 s (4 Nov) | 80.4 | 88.0 | 553 | 3.51 | 3.21 | 0.51 | 0.030 |
-| 300 s | 90.5 | 97.8 | 615 | 3.11 | 2.88 | 0.46 | 0.044 |
-| 480 s (2 Nov) | 110.0 | 129.0 | 811 | 2.56 | 2.18 | 0.35 | 0.077 |
+| 100 s (2 Nov) | 53.9 | 57.5 | 361 | 5.23 | 4.90 | 0.78 | 0.0054 |
+| 180 s | 70.8 | 74.4 | 467 | 3.98 | 3.79 | 0.60 | 0.019 |
+| 240 s (4 Nov) | 81.3 | 87.9 | 553 | 3.47 | 3.21 | 0.51 | 0.031 |
+| 300 s | 91.4 | 97.4 | 612 | 3.08 | 2.89 | 0.46 | 0.046 |
+| 480 s (2 Nov) | 110.9 | 129.5 | 814 | 2.54 | 2.18 | 0.35 | 0.079 |
 
-mL: 1.16 with Module 7's m = 4.117; 1.20 with the mean-profile 4.27; 1.33 with
-√(ν/κ) = 4.70 (ℓ_mean = 243, 234, 213 mm). At every period qL > mL, so the
-swing dies faster than the mean, as the page says. Our qL values are lower than
-the planning table (6.47 at 100 s) because our κ is larger than the handbook
-value.
+mL: 1.16 with Module 7's m = 4.117; 1.23 with the Module 8 mean-profile 4.35;
+1.25 with √(ν/κ) = 4.44 (ℓ_mean = 243, 230, 225 mm). At every period qL > mL,
+so the swing dies faster than the mean, as the page says. Our qL values are
+lower than the planning table (6.47 at 100 s) because our κ is larger than the
+handbook value. The full plot of 1/m, 1/q and 1/q′ against period, with our
+fitted points, is Stage 6 (`characteristic_lengths.png`).
 
 ### 7.7 Finite insulated tip (guided solution)
 
@@ -346,8 +364,8 @@ the page's warning signs appear.
 | τ, ω | period, 2π/τ | 100 to 480 s, 0.0628 to 0.0131 rad/s |
 | q | amplitude decay | 9.1 to 18.7 1/m |
 | q′ | phase slope | 7.8 to 18.2 1/m |
-| κ | diffusivity | (9.29 ± 0.06) × 10⁻⁵ m²/s |
-| ν | side-loss rate | about 2 × 10⁻³ 1/s |
+| κ | diffusivity | (9.29 ± 0.15) × 10⁻⁵ m²/s |
+| ν | side-loss rate | (1.83 ± 0.15) × 10⁻³ 1/s |
 | r | χ_h/χ_c | 2.771 |
 
 ---
@@ -359,7 +377,8 @@ the page's warning signs appear.
 - **Heating/cooling asymmetry.** r = 2.771 from Module 4; applied before the
   clamp; fitted actuator slopes 1.000 and 2.771 confirm it.
 - **Feedforward from the inverted steady-state curve,** not a sinusoidal PWM
-  (section 3, step 4).
+  (section 3, step 4). On the heating branch this equals the new page's
+  34.85 + 31.92 sin ωt to 0.08 counts.
 - **OL vs P vs PI** compared at the same drive (section 3). PI used for all
   later runs.
 - **Tracking and sinusoidal quality** (measured-to-requested amplitude and lag
@@ -496,12 +515,14 @@ slopes in 1/m (`module_08_modeling_app.md`, `angstrom_finite_*.txt`).
 | 10 Nov | 100 s | 3 (5 to 7) | 18.73 | 18.06 | 0.147 | 1.86 | 9.28 ± 0.16 | 9.28 ± 0.16 | 2.4 ± 1.1 |
 | 11 Nov | 480 s | 6 (2 to 7) | 9.37 | 7.90 | 0.384 | 0.82 | 8.84 ± 0.33 | 9.27 ± 0.35 | 2.0 ± 0.5 |
 
-- **Frequency consistency:** weighted mean of the finite-rod κ = 9.29 ± 0.06,
-  χ² = 6.5 for 8 degrees of freedom. Only the six windows with ≥ 5 settled
-  cycles: 9.30 ± 0.07. Five periods, four days, room 22.5 to 27.1 °C, one κ.
-- The Part II Monte Carlo (one common position, L and D draw for all windows)
-  gives 9.17 ± 0.18; the 1.3 % difference is a choice of weighting, noted in
-  `docs/assessments/final_thermal_transport_analysis.md`.
+- **Frequency consistency:** weighted mean of the finite-rod κ = 9.29 ± 0.06
+  (stat) ± 0.14 (common position systematic), χ² = 6.4 for 8 degrees of
+  freedom. Only the six windows with ≥ 5 settled cycles: 9.30. Five periods,
+  four days, room 22.5 to 27.1 °C, one κ. The period furthest off is 100 s,
+  +1.1σ.
+- Weighting the spatial points by cycle-to-cycle errors only (the earlier Part
+  II default, `part2_parameters_measurement.txt`) gives 9.17; the 1.3 %
+  difference is a choice of weighting and sits inside the systematic.
 - Semi-infinite κ is about 5 % low at 480 s because of the tip reflection;
   the finite-rod fit is the one we quote.
 
@@ -535,42 +556,64 @@ slopes in 1/m (`module_08_modeling_app.md`, `angstrom_finite_*.txt`).
 (a0 − T∞) cosh[μ(1 − ξ)]/cosh μ with ξ = x/L, μ = mL, then m = μ/L with the
 errors of μ and L (±1.3 mm) combined.
 
-| Run | Period | m (1/m) | χ²/dof | √(q² − q′²) (1/m) |
-|---|---|---|---|---|
-| 2 Nov | 100 s | 4.34 ± 0.16 | 34.9/3 | 6.5 ± 1.2 |
-| 2 Nov | 480 s | 4.08 ± 0.21 | 0.6/3 | 5.1 ± 0.4 |
-| 4 Nov | 180 s | 4.30 ± 0.11 | 2.1/3 | 4.4 ± 1.0 |
-| 4 Nov | 240 s | 4.16 ± 0.09 | 5.6/3 | 5.0 ± 0.5 |
-| 4 Nov | 300 s | 3.79 ± 0.08 | 10.0/3 | 4.4 ± 0.5 |
-| 10 Nov, no T2 | 480 s | 4.28 ± 0.11 | 1.1/2 | 4.9 ± 0.4 |
-| 10 Nov, no T2 | 240 s | 4.61 ± 0.07 | 2.5/2 | 4.6 ± 0.5 |
-| 10 Nov, no T2 | 100 s | 4.57 ± 0.07 | 5.1/2 | 5.0 ± 1.2 |
-| 11 Nov | 480 s | 4.36 ± 0.30 | 79.6/3 | 5.04 ± 0.56 |
+Without T2 (its mean is off on 10 and 11 Nov), from `characteristic_lengths.txt`:
 
-- Mean-profile m: average 4.27, run-to-run sd 0.26. **Agrees with Module 7's
-  full-length 4.117 ± 0.07.** The scatter is bigger than the single-fit errors,
-  as the page warned (sensors bunched near the base constrain mL weakly).
-- Angstrom m = √(q² − q′²): weighted 4.85 ± 0.18, about 3σ above the mean-profile
-  value. Each single value is weak because q² − q′² is a small difference.
-- μ = mL: 1.16 to 1.33 depending on which m (section 7.6).
+| Run | Period | m (1/m) | χ²/dof | √(ν/κ), same window (1/m) |
+|---|---|---|---|---|
+| 2 Nov | 100 s | 4.33 ± 0.20 | 33.0/2 | 6.45 |
+| 10 Nov | 100 s | 4.57 ± 0.07 | 5.1/2 | 5.04 |
+| 4 Nov | 180 s | 4.29 ± 0.12 | 1.8/2 | 4.34 |
+| 4 Nov | 240 s | 4.15 ± 0.10 | 5.1/2 | 4.70 |
+| 10 Nov | 240 s | 4.61 ± 0.07 | 2.5/2 | 4.35 |
+| 4 Nov | 300 s | 3.79 ± 0.10 | 9.7/2 | 3.76 |
+| 2 Nov | 480 s | 4.07 ± 0.21 | 0.5/2 | 4.66 |
+| 10 Nov | 480 s | 4.28 ± 0.11 | 1.1/2 | 4.50 |
+| 11 Nov | 480 s | 4.21 ± 0.11 | 6.4/2 | 4.60 |
+
+- Mean-profile m: weighted 4.35 ± 0.09 (error scaled for χ² 62/8), run-to-run
+  sd 0.25. The scatter is bigger than the single-fit errors, as the page warned
+  (sensors bunched near the base constrain mL weakly).
+- From the chosen pair, √(ν/κ) = 4.44 ± 0.18. The two agree (the heat loss the
+  mean profile implies, κm² = 1.76 × 10⁻³ s⁻¹, is 0.5σ from ν). Module 7's
+  4.117 ± 0.07 is 1.7σ below the pair. Single-window √(ν/κ) values are weak
+  because q² − q′² is a small difference.
+- μ = mL: 1.16 to 1.25 depending on which m (section 7.6).
 
 ![Mean profiles](../figures/module_08/angstrom_mean_profile_noT2.png)
 ![Mean profile 11 Nov](../figures/module_08/angstrom_mean_profile_20261111.png)
 
 **Model against data** (`angstrom_model_compare.py`: finite-rod heat equation,
-κ = 9.17 × 10⁻⁵, ν = 2.02 × 10⁻³, driven by the measured T1, nothing fitted). On
-11 Nov at 480 s the modelled amplitudes match T3 to T5 within 0.4 to 1.6 % and
-the phases within 0.007 rad; T2 is 4.7 % high and 0.035 rad early. The means at
-T3 to T5 sit 0.38 to 0.44 °C above the model, so the model's ν is a bit too
-large for the mean profile (the same tension as the two m values above).
+κ = 9.29 × 10⁻⁵, ν = 1.83 × 10⁻³, driven by the measured T1, nothing fitted).
+Over all nine windows the modelled amplitudes at T3 to T5 match within 0.97 to
+1.02 and the phases within −0.03 to +0.06 rad; the means sit −0.14 to +0.58 °C
+from the model (largest on 4 Nov at 300 s, where the room temperature was
+borrowed from the morning baseline). T2 is 2 to 6 % high and 0.01 to 0.08 rad
+early on every day. On 11 Nov at 480 s: T3 to T5 within 0.7 to 1.1 % and
+0.008 rad; T2 4.4 % high and 0.036 rad early; means +0.20 to +0.29 °C.
 
 ![Model vs data, 11 Nov](../figures/module_08/model_compare_angstrom_live_20261111_094735_480s.png)
 
+**Stage 6 item 5, measured vs course simulator at 300 s**
+(`stage6_300s_sim.py`, details in `module_08_modeling_app.md`). The simulator
+controls its rod base directly, so its base swings 0.88 of Tb, 8 s behind the
+setpoint, while our T1 swings only 0.40 of Tb, 38 s behind (our TEC itself
+reaches 0.97, 12 s). That is a boundary-control difference, the plate-to-first-
+hole link, not rod transport. Along the rod both show the same exponential
+decay and linear lag with similar m (4.46 measured, 4.68 simulator), but the
+simulator's built-in aluminium (κ = 7.08 × 10⁻⁵, near the handbook value)
+decays faster (B5/B1 0.277 against our 0.322) and lags 7 s more at T5. That is
+our 35 % κ excess seen from the other side. Its parameters were not fitted to
+our data, so this is an independent comparison. The next measurement that
+would settle the κ excess: the same apparatus on a second rod of certified
+alloy.
+
+![300 s, measured vs course simulator](../figures/module_08/stage6_300s_sim.png)
+
 **Validity checks with the final numbers.**
 
-- Finite length at T5: 0.12 % (100 s) to 3.97 % (480 s); finite-rod fits used.
+- Finite length at T5: 0.13 % (100 s) to 4.07 % (480 s); finite-rod fits used.
 - Transverse Biot number Bi = (ν/κ)R²/4 with R = 6.378 mm: 1.4 × 10⁻⁴ to
-  4.2 × 10⁻⁴ per window (2.3 × 10⁻⁴ combined). Far below 0.1, so one temperature
+  4.2 × 10⁻⁴ per window (2.0 × 10⁻⁴ from the chosen pair). Far below 0.1, so one temperature
   per cross-section is fine.
 - Conclusion: all five retained sensors support the 1-D analysis; with the
   finite-rod form, the semi-infinite approximation is not even needed.
@@ -619,16 +662,17 @@ records about every 0.54 s; no fitted window saturated; faults (T5, the
 by editing data.
 
 **2. Understand the settled-periodic profile.** The three lengths for our rod:
-ℓ_mean = 1/m ≈ 234 mm (mean-profile m = 4.27), ℓ_amp = 1/q = 54 to 110 mm,
-ℓ_phase = 1/q′ = 57 to 129 mm, from 100 to 480 s. ℓ_amp < ℓ_mean at every period.
-One κ = 9.29 × 10⁻⁵ m²/s and ν ≈ 2 × 10⁻³ s⁻¹ predict q and q′ at all five
-periods through Ω = ω/ν (section 7.5).
+ℓ_mean = 1/m = 225 mm (from the pair; 230 mm from the mean profiles),
+ℓ_amp = 1/q = 54 to 111 mm, ℓ_phase = 1/q′ = 57 to 130 mm, from 100 to 480 s.
+ℓ_amp < ℓ_mean at every period. One κ = 9.29 × 10⁻⁵ m²/s and
+ν = 1.83 × 10⁻³ s⁻¹ predict q and q′ at all five periods through Ω = ω/ν
+(section 7.5; plot in `characteristic_lengths.png`).
 
 **3. Compare experiment and theory.** Per-sensor residuals 0.01 to 0.2 °C, straight
-ln B and φ lines, κ the same at five periods (χ² 6.5/8), finite-length ≤ 4 %,
-Biot about 10⁻⁴, mean-profile m agrees with Module 7. What does not fit yet:
-κ is 35 % above the 6061-T6 handbook value; √(q² − q′²) is about 3σ above the
-mean-profile m; T2 is slightly off on several days.
+ln B and φ lines, κ the same at five periods (χ² 6.4/8), finite-length ≤ 4 %,
+Biot 2.0 × 10⁻⁴, the oscillation and the mean profile give the same m. What
+does not fit yet: κ is 35 % above the 6061-T6 handbook value; T2 is slightly
+off on every day (it adds scatter but moves κ by only −0.1 %).
 
 ---
 
@@ -638,7 +682,7 @@ mean-profile m; T2 is slightly off on several days.
 |---|---|
 | What is the Angstrom method? | Drive the base with a sine; the swing shrinks (q) and lags (q′) along the rod; κ = ω/(2qq′), and side loss cancels out of that product. |
 | How do you know the response was settled? | Each cycle fitted separately; amplitudes within 3 % and phases within 0.05 rad of the previous cycle, no trend; first unsettled cycles dropped; at least 5 kept. |
-| Why trust κ? | Five periods and four days give the same value, χ² 6.5 for 8. |
+| Why trust κ? | Five periods and four days give the same value, χ² 6.4 for 8. |
 | Why not the semi-infinite formulas? | At 480 s the tip reflection is 4 % at T5 and shifts κ by about 5 %, so we fit the finite insulated-tip form. |
 | Is 1-D OK? | Transverse Biot number about 2 × 10⁻⁴, far below 0.1. |
 | Why is κ 35 % above the handbook? | Not solved. Spacing was checked with calipers. Candidates: sensor contact or lag, where the bead sits in the hole, the actual alloy. |

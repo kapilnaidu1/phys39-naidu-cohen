@@ -1,0 +1,2 @@
+channel,t_start_s,t_end_s,reason
+T3,2445,2467,burst on T3 only in cycle 4 of the 400 s step (15 jumps over 0.3 C between 0.5 s samples at 2446.6 to 2465.1 s; T1 T2 T4 T5 and TEC clean); cause unknown; raw file unchanged

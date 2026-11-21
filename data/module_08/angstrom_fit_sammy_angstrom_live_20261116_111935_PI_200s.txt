@@ -1,0 +1,40 @@
+python3 python/analysis/angstrom_fit.py data/module_08_sammy/sammy_angstrom_live_20261116_111935.csv --mode PI --period 200 --cycles 6 --t-end 1642.7 --offsets data/module_08/calibration_rod_run_20261026_112627.csv
+
+Run data/module_08_sammy/sammy_angstrom_live_20261116_111935.csv
+Mode PI, period 200 s, w = 0.03142 rad/s; window 442.7 to 1642.7 s (6 complete cycles)
+Offsets: data/module_08/calibration_rod_run_20261026_112627.csv
+Applied PWM range in the window: -106 to 120
+
+Per channel: T = a + B cos(w t + phi) + drift; errors from cycle-to-cycle scatter
+   channel   a (C)   B (C)    +/-     phi    +/- drift/cyc rms res  B2/B1  B3/B1
+setpoint_C   40.00  16.000  0.000  -2.890  0.000    -0.000   0.000  0.000  0.000
+     TEC_C   39.95  15.020  0.003  +3.025  0.000    -0.007   0.018  0.005  0.002
+      T1_C   34.51   5.311  0.015  +2.385  0.003    +0.256   0.235  0.016  0.002
+      T2_C   33.42   3.921  0.014  +2.084  0.002    +0.321   0.287  0.013  0.002
+      T3_C   32.20   2.703  0.011  +1.715  0.002    +0.382   0.338  0.010  0.003
+      T4_C   31.22   1.925  0.009  +1.421  0.003    +0.434   0.379  0.009  0.006
+      T5_C   30.45   1.361  0.006  +1.081  0.005    +0.484   0.421  0.013  0.010
+
+Settling test, cycle by cycle (B in C, phi in rad):
+     TEC_C 15.068/+3.03  15.053/+3.03  15.057/+3.03  15.045/+3.03  15.061/+3.03  15.051/+3.03
+      T1_C  5.301/+2.37   5.261/+2.39   5.272/+2.38   5.267/+2.38   5.343/+2.39   5.339/+2.38
+      T2_C  3.935/+2.07   3.876/+2.08   3.896/+2.08   3.889/+2.08   3.941/+2.09   3.958/+2.07
+      T3_C  2.726/+1.71   2.666/+1.71   2.687/+1.72   2.694/+1.71   2.720/+1.72   2.733/+1.71
+      T4_C  1.941/+1.43   1.889/+1.43   1.901/+1.43   1.924/+1.42   1.929/+1.44   1.938/+1.42
+      T5_C  1.355/+1.12   1.320/+1.09   1.326/+1.10   1.359/+1.09   1.347/+1.10   1.346/+1.08
+
+Base tracking: B_TEC/Tb = 0.939, TEC lag 0.368 rad (11.7 s); B_T1/Tb = 0.332, T1 lag 1.008 rad (32.1 s)
+
+Along the rod (T1 = x 0):
+ sensor  x (mm)   B (C)   B/B1  phase lag vs T1 (rad)
+     T1     0.0   5.311  1.000                  0.000
+     T2    25.4   3.921  0.738                  0.301
+     T3    50.8   2.703  0.509                  0.670
+     T4    76.2   1.925  0.362                  0.965
+     T5   101.6   1.361  0.256                  1.304
+
+q  = 13.33 +/- 0.16 1/m   (ln B against x; chi2 6.5/3)
+q' = 12.80 +/- 0.15 1/m   (unwrapped phi against x; chi2 6.4/3)
+kappa = w/(2 q q') = 9.206e-05 +/- 1.5e-06 m^2/s
+nu = kappa (q^2 - q'^2) = 1.25e-03 +/- 5.3e-04 1/s
+Point errors: cycle-to-cycle scatter combined with the sensor-map position uncertainty. Slope errors are scaled by sqrt(chi2/dof) when that exceeds 1. The fits assume a semi-infinite rod; see the Module 7 finite-length check.

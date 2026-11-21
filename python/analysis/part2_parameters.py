@@ -62,17 +62,7 @@ D8 = os.path.join(REPO, "data", "module_08")
 ROD = ["T1_C", "T2_C", "T3_C", "T4_C", "T5_C"]
 
 # label, fit file (in data/module_08), settled cycles kept, room T (C)
-WINDOWS = [
-    ("2 Nov 100 s", "angstrom_fit_angstrom_live_20261102_094506_PI_100s.csv", 5, 22.53),
-    ("2 Nov 480 s", "angstrom_fit_angstrom_live_20261102_094506_PI_480s.csv", 5, 22.53),
-    ("4 Nov 180 s", "angstrom_fit_angstrom_live_20261104_092527_PI_180s.csv", 5, 27.10),
-    ("4 Nov 240 s", "angstrom_fit_angstrom_live_20261104_092527_PI_240s.csv", 5, 27.10),
-    ("4 Nov 300 s", "angstrom_fit_angstrom_live_20261104_110306_PI_300s.csv", 6, 27.10),
-    ("10 Nov 480 s", "angstrom_fit_sammy_angstrom_live_20261110_164057_PI_480s.csv", 3, 24.28),
-    ("10 Nov 240 s", "angstrom_fit_sammy_angstrom_live_20261110_164057_PI_240s.csv", 6, 24.28),
-    ("10 Nov 100 s", "angstrom_fit_sammy_angstrom_live_20261110_164057_PI_100s.csv", 3, 24.28),
-    ("11 Nov 480 s", "angstrom_fit_angstrom_live_20261111_094735_PI_480s.csv", 6, 24.37),
-]
+from angstrom_windows import WINDOWS  # noqa: E402
 
 # Literature values used throughout this repository for 6061-T6.
 RHO, C_P, K_LIT = 2700.0, 896.0, 167.0
@@ -314,7 +304,8 @@ def report(rows, comb, D, sD, L, sL, a):
               " angstrom_finite_fit.py: " + ", ".join(f"{r['kappa_dx_quadrature']*1e5:.2f}" for r in rows) + ")\n")
     else:
         print()
-    for tag, name in (("all", "all nine windows"), ("ge5", "the six windows with >= 5 settled cycles")):
+    n_all, n_ge5 = len(rows), sum(r["cycles"] >= 5 for r in rows)
+    for tag, name in (("all", f"all {n_all} windows"), ("ge5", f"the {n_ge5} windows with >= 5 settled cycles")):
         print(f"Weighted means over {name} (weights from stat errors):")
         for key, scale, unit in (("kappa", 1e5, "1e-5 m2/s"), ("nu", 1e3, "1e-3 1/s"),
                                  ("k", 1, "W/(m K)"), ("h", 1, "W/(m2 K)"),
@@ -392,9 +383,9 @@ def write_table(rows, comb, D, sD, L, sL, a):
     lines = [
         "| Quantity | Value | Uncertainty | Unit | Source |",
         "|---|---|---|---|---|",
-        "| Forcing periods | 100, 180, 240, 300, 480 | exact (Arduino clock) | s | run files, `angstrom_tec.ino` |",
-        "| ω = 2π/period | 0.0628, 0.0349, 0.0262, 0.0209, 0.0131 | exact | rad/s | from the period |",
-        "| Sensor positions T1 to T5 | 0, 25.4, 50.8, 76.2, 101.6 | T1 0 (defines x = 0); T2 to T5 ±1 each | mm | tape 28 Oct, calipers 10 Nov; `sensor_map.csv` |",
+        "| Forcing periods | " + ", ".join(f"{P:.0f}" for P in sorted({r['period_s'] for r in rows})) + " | exact (Arduino clock) | s | run files, `angstrom_tec.ino` |",
+        "| ω = 2π/period | " + ", ".join(f"{2*np.pi/P:.4f}" for P in sorted({r['period_s'] for r in rows})) + " | exact | rad/s | from the period |",
+        "| Sensor positions T1 to T5 | 0, 25.4, 50.8, 76.2, 101.6 | T1 0 (defines x = 0); T2 to T5 ±1 each | mm | tape 28 Oct, calipers 10 and 18 Nov; `sensor_map.csv` |",
         f"| Diameter D | {D*1e3:.3f} | {sD*1e3:.3f} | mm | calipers, 3 readings; `rod_geometry.csv` |",
         f"| Radius R = D/2 | {R*1e3:.3f} | {sD/2*1e3:.3f} | mm | from D |",
         f"| Area A = πR² | {A*1e6:.2f} | {2*A*sD/D*1e6:.2f} | mm² | from D |",
@@ -406,8 +397,8 @@ def write_table(rows, comb, D, sD, L, sL, a):
         lines.append(f"| q, q′: {r['window']} ({r['cycles']} settled cycles) | {r['q']:.2f}, {r['qp']:.2f} |"
                      f" {r['s_q']:.2f}, {r['s_qp']:.2f} (stat) | 1/m | finite-rod fit of `{r['file']}` |")
     for key, label, sc, unit, src in (
-            ("kappa", "κ = ω/(2qq′)", 1e5, "10⁻⁵ m²/s", f"derived, weighted over 9 windows ({a.weighting} weighting)"),
-            ("nu", "ν = κ(q² − q′²)", 1e3, "10⁻³ 1/s", f"derived, weighted over 9 windows ({a.weighting} weighting)")):
+            ("kappa", "κ = ω/(2qq′)", 1e5, "10⁻⁵ m²/s", f"derived, weighted over {len(rows)} windows ({a.weighting} weighting)"),
+            ("nu", "ν = κ(q² − q′²)", 1e3, "10⁻³ 1/s", f"derived, weighted over {len(rows)} windows ({a.weighting} weighting)")):
         m, ss, st, chi2, dof = f(key)
         lines.append(f"| {label} | {m*sc:.2f} | {ss*sc:.2f} stat, {st*sc:.2f} total (χ² {chi2:.1f}/{dof}) | {unit} | {src} |")
     rho_u = f"{a.rho_rel*100:g} %" if a.rho_rel else "none given (typical value)"

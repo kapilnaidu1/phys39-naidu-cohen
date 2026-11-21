@@ -32,6 +32,7 @@ import argparse
 import csv
 import io
 import os
+import sys
 import re
 from contextlib import redirect_stdout
 
@@ -47,7 +48,10 @@ FIGS = os.path.join(REPO, "docs", "figures", "module_08")
 CAL = os.path.join(DATA, "calibration_rod_run_20261026_112627.csv")
 MAP = os.path.join(DATA, "sensor_map.csv")
 ROD = ["T1_C", "T2_C", "T3_C", "T4_C", "T5_C"]
-ROOM = {"20261102": 22.53, "20261104": 27.10, "20261110": 24.28}
+ROOM = {"20261102": 22.53, "20261104": 27.10, "20261110": 24.28, "20261111": 24.37}
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from angstrom_windows import WINDOWS as _W, CROSS_CHECK as _X  # noqa: E402
+ROOM_BY_FILE = {name: room for _, name, _, room in _W + _X}   # per run, wins over the date table
 M7 = (4.117, 0.07)
 
 
@@ -118,9 +122,11 @@ def main():
     ap.add_argument("--tag", default="", help="suffix for the output file names")
     a = ap.parse_args()
     room = dict(ROOM)
+    a_room_dates = set()
     for s in a.room:
         k, v = s.split("=")
         room[k] = float(v)
+        a_room_dates.add(k)
     L, sL = a.length_mm / 1000, a.length_err_mm / 1000
     sem, dx = cal_sem(), pos_err()
     use = np.array([c[:2] not in a.exclude for c in ROD])
@@ -135,7 +141,7 @@ def main():
         for path in a.fits:
             name = os.path.basename(path)
             date = re.search(r"(2026\d{4})_", name).group(1)
-            Tinf = room[date]
+            Tinf = room[date] if date in a_room_dates else ROOM_BY_FILE.get(name, room.get(date))
             x, am, sa = load(path)
             s_a = np.sqrt(np.nan_to_num(sa) ** 2 + sem ** 2)
             p, e, chi2, dof, res, model = fit(x, am, s_a, dx, L, Tinf, use)

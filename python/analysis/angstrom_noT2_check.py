@@ -52,8 +52,9 @@ def main():
         K2, sK2, cK2 = wmean([r[2][4] for r in rows], [r[2][5] for r in rows])
         N, sN, _ = wmean([r[1][6] for r in rows], [r[1][7] for r in rows])
         N2, sN2, _ = wmean([r[2][6] for r in rows], [r[2][7] for r in rows])
-        print(f"\nWeighted over nine windows: kappa {K * 1e5:.3f} +/- {sK * 1e5:.3f} (chi2 {cK:.1f}/8) with T2, "
-              f"{K2 * 1e5:.3f} +/- {sK2 * 1e5:.3f} (chi2 {cK2:.1f}/8) without; change {100 * (K2 / K - 1):+.1f} %")
+        nw = len(rows)
+        print(f"\nWeighted over {nw} windows: kappa {K * 1e5:.3f} +/- {sK * 1e5:.3f} (chi2 {cK:.1f}/{nw - 1}) with T2, "
+              f"{K2 * 1e5:.3f} +/- {sK2 * 1e5:.3f} (chi2 {cK2:.1f}/{nw - 1}) without; change {100 * (K2 / K - 1):+.1f} %")
         print(f"nu {N * 1e3:.2f} +/- {sN * 1e3:.2f} with T2, {N2 * 1e3:.2f} +/- {sN2 * 1e3:.2f} without")
     text = buf.getvalue()
     print(text)

@@ -57,7 +57,21 @@ WINDOWS = [
     ("2 Nov PI 480 s", "module_08/angstrom_live_20261102_094506.csv", "PI", 480, 5507.2, 5, 12.0, 0.2),
     ("10 Nov PI 480 s", "module_08_sammy/sammy_angstrom_live_20261110_164057.csv", "PI", 480, 4228.89, 3, 12.0, 0.2),
     ("11 Nov PI 480 s", "module_08/angstrom_live_20261111_094735.csv", "PI", 480, 4013.8, 6, 12.0, 0.2),
+    ("16 Nov PI 100 s", "module_08_sammy/sammy_angstrom_live_20261116_090538.csv", "PI", 100, 1792.7, 6, 12.0, 0.2),
+    ("16 Nov PI 200 s", "module_08_sammy/sammy_angstrom_live_20261116_111935.csv", "PI", 200, 1642.7, 6, 12.0, 0.2),
+    ("18 Nov PI 400 s", "module_08_sammy/sammy_angstrom_live_20261118_104629.csv", "PI", 400, 4326.4, 5, 12.0, 0.2),
+    ("17 Nov PI 400 s x", "module_08_sammy/sammy_angstrom_live_20261117_162612.csv", "PI", 400, 4461.2, 5, 12.0, 0.2),
+    ("16 Nov PI 480 s", "module_08_sammy/sammy_angstrom_live_20261116_090538.csv", "PI", 480, 5633.1, 7, 12.0, 0.2),
+    # 18 Nov gain trials at 100 s (300 s hold, then 7 cycles); last five cycles of each,
+    # from Sammy's slices of sammy_angstrom_live_20261118_122006.csv (one per trial)
+    ("18 Nov trial Kp20", "module_08_sammy/sammy_angstrom_live_20261118_122006_phase1_pi_kp_20_ki_0_2_100s.csv",
+     "PI", 100, 1126.6, 5, 20.0, 0.2),
+    ("18 Nov trial Ki0.5", "module_08_sammy/sammy_angstrom_live_20261118_122006_phase2_pi_kp_12_ki_0_5_100s.csv",
+     "PI", 100, 2133.2, 5, 12.0, 0.5),
 ]
+# S18.4 positive-only PWM (RAW, U0 38, U 36, 100 s), Sammy 16 Nov: cycles 2 to 9 of the 900 s step
+# (1648.4 to 2548.4 s); slice of sammy_angstrom_live_20261116_111935.csv
+S184 = ("module_08_sammy/sammy_angstrom_live_20261116_111935_phase2_raw100s.csv", 100.0, 1748.4, 2548.4)
 S183_RUN = os.path.join(DS, "sammy_angstrom_live_20261111_122227.csv")
 S183_DIR = os.path.join(DS, "s183_analysis_20261111_122227")
 
@@ -170,6 +184,7 @@ def s183(off):
         a_e, B_e, p_e, r_e = cfit(tw, tec, w)
         a_u, B_u, p_u, _ = cfit(tw, u, w)
         out.append(dict(P=P, t0=a, t1=b, ncyc=int(r["cycles_used"]), U=B_u, umean=a_u,
+                        resid_amp_drift=detrended_resid(tw, tec, w),
                         mean=a_e, mean_room=a_e - room, mean_room_cal=a_e - off["TEC_C"] - room,
                         A1=B_e, lag_deg=wrapdeg(p_u - p_e),
                         resid_amp=float((np.nanmax(r_e) - np.nanmin(r_e)) / 2),
@@ -179,10 +194,38 @@ def s183(off):
     return out, room, idle["TEC"]
 
 
+def s184(off):
+    """Positive-only PWM: TEC fundamental, residual amplitude, 2nd harmonic, lag behind PWM."""
+    rel, P, a, b = S184
+    cols = load(os.path.join(REPO, "data", rel))
+    t = cols["t"]
+    sel = (t >= a - 1e-9) & (t < b - 1e-9) & (cols["control_mode"] == "RAW")
+    tw, w = t[sel], 2 * np.pi / P
+    tec = cols["TEC_C"][sel] - off["TEC_C"]
+    u = cols["signed_pwm"][sel]
+    a_e, B_e, p_e, r_e = cfit(tw, tec, w)
+    a_u, B_u, p_u, _ = cfit(tw, u, w)
+    X = np.column_stack([np.ones_like(tw), np.cos(w * tw), np.sin(w * tw), np.cos(2 * w * tw), np.sin(2 * w * tw)])
+    c, *_ = np.linalg.lstsq(X, tec, rcond=None)
+    return dict(file=rel, t0=a, t1=b, ncyc=int(round((b - a) / P)), U0=a_u, U=B_u, umin=float(u.min()),
+                umax=float(u.max()), mean=a_e, A1=B_e, lag_deg=wrapdeg(p_u - p_e),
+                resid_amp=float((np.nanmax(r_e) - np.nanmin(r_e)) / 2), h2=float(np.hypot(c[3], c[4]) / B_e),
+                resid_amp_drift=detrended_resid(tw, tec, w))
+
+
+def detrended_resid(t, y, w):
+    """Half peak-to-peak of y minus (mean + fundamental + straight-line drift)."""
+    X = np.column_stack([np.ones_like(t), np.cos(w * t), np.sin(w * t), t - t.mean()])
+    c, *_ = np.linalg.lstsq(X, y, rcond=None)
+    r = y - X @ c
+    return float((r.max() - r.min()) / 2)
+
+
 def main():
     off = offsets()
     rows = [tracking(*w, off) for w in WINDOWS]
     raw, room, tec_idle = s183(off)
+    pos = s184(off)
     buf = io.StringIO()
     with redirect_stdout(buf):
         print("python3 python/analysis/angstrom_tracking.py\n")
@@ -190,14 +233,14 @@ def main():
         print(f"TEC and T1 with calibration offsets (TEC {off['TEC_C']:+.4f} C, T1 {off['T1_C']:+.4f} C subtracted).")
         print("Kp in PWM counts per C, Ki in PWM counts per (C s).\n")
         print("Controller windows (Ta 40 C, Tb 16 C in every run):")
-        hdr = (f"{'window':<16} {'t0..t1 (s)':>15} {'cyc':>3} {'Kp':>4} {'Ki':>4} {'dt(s)':>5} {'mean TEC':>8} "
+        hdr = (f"{'window':<18} {'t0..t1 (s)':>15} {'cyc':>3} {'Kp':>4} {'Ki':>4} {'dt(s)':>5} {'mean TEC':>8} "
                f"{'mean err':>8} {'B/Tb':>6} {'lag(deg)':>8} {'lag(s)':>6} {'RMS err':>7} {'res amp':>7} "
                f"{'PWM range':>11} {'sat win':>9} {'sat seg':>7} {'T1 B/Tb':>7} {'T1 lag':>6}")
         print(hdr)
         for d in rows:
             kp = "-" if d["Kp"] is None else f"{d['Kp']:g}"
             ki = "-" if d["Ki"] is None else f"{d['Ki']:g}"
-            print(f"{d['label']:<16} {d['t0']:7.1f}..{d['t1']:<7.1f} {d['ncyc']:3d} {kp:>4} {ki:>4} {d['dt']:5.3f} "
+            print(f"{d['label']:<18} {d['t0']:7.1f}..{d['t1']:<7.1f} {d['ncyc']:3d} {kp:>4} {ki:>4} {d['dt']:5.3f} "
                   f"{d['mean_tec']:8.2f} {d['mean_err']:+8.2f} {d['ratio']:6.3f} {d['lag_deg']:8.1f} {d['lag_s']:6.1f} "
                   f"{d['rms_err']:7.2f} {d['resid_amp']:7.3f} {d['pwm_lo']:5.0f}..{d['pwm_hi']:<5.0f} "
                   f"{d['sat_win']:3d}/{d['n_win']:<5d} {d['sat_pre']:7d} {d['t1_ratio']:7.3f} {d['t1_lag_deg']:6.1f}")
@@ -225,6 +268,18 @@ def main():
                   f"{d['his_lag_deg']:8.1f} {d['his_resid_rms']:7.3f}")
         print("\nOurs: common fit refitted here. His: Sammy's analysis (3-harmonic fit with drift; mean relative to")
         print("the TEC's own idle reading; rms residual of a single sine). Lag = TEC behind the applied PWM.")
+        print(f"\nS18.4 positive-only PWM, Sammy 16 Nov ({pos['file'].split('/')[-1]}), cycles {pos['t0']:.1f}..{pos['t1']:.1f} s "
+              f"({pos['ncyc']} cycles), TEC with offset:")
+        print(f"  applied u = {pos['U0']:.2f} + {pos['U']:.2f} sin (fitted), range {pos['umin']:.0f} to {pos['umax']:.0f} counts")
+        print(f"  TEC mean {pos['mean']:.2f} C, fundamental {pos['A1']:.3f} C, lag behind PWM {pos['lag_deg']:.1f} deg, "
+              f"residual amplitude {pos['resid_amp']:.3f} C, 2nd harmonic / fundamental {pos['h2']:.4f}")
+        z = [d for d in raw if d["P"] == 100][0]
+        print(f"  zero-centred 100 s (S18.3) for comparison: fundamental {z['A1']:.3f} C, residual amplitude "
+              f"{z['resid_amp']:.3f} C (residual / fundamental {z['resid_amp'] / z['A1']:.3f} against "
+              f"{pos['resid_amp'] / pos['A1']:.3f} here)")
+        print(f"  with a straight-line drift also removed: residual amplitude {pos['resid_amp_drift']:.3f} C here, "
+              f"{z['resid_amp_drift']:.3f} C zero-centred")
+        print("  Last row label ending in x: cross-check only (not a selected window).")
     text = buf.getvalue()
     print(text)
     with open(os.path.join(D8, "angstrom_tracking.txt"), "w") as fh:

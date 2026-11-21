@@ -1,22 +1,22 @@
 python3 python/analysis/stage6_300s.py
 
 Run angstrom_live_20261104_110306, 300 s, window 887.2 to 2687.2 s (cycles 2 to 7), room 27.10 C, offsets applied
-Chosen pair: kappa = 9.289e-05 m2/s, nu = 1.830e-03 1/s -> m = 4.439 1/m (l_mean = 225 mm), q = 11.09 1/m (l_amp = 90.2 mm), q' = 10.16 1/m (l_phase = 98.4 mm)
+Chosen pair: kappa = 9.257e-05 m2/s, nu = 1.760e-03 1/s -> m = 4.360 1/m (l_mean = 229 mm), q = 11.09 1/m (l_amp = 90.2 mm), q' = 10.20 1/m (l_phase = 98.0 mm)
 T1 boundary (common fit): a0 = 36.666 C, B0 = 6.455 C, phi0 = -2.103 rad
 
-Finite-tip check, |H_finite / H_semi - 1| at each sensor: T1 0.00 %, T2 0.20 %, T3 0.52 %, T4 1.05 %, T5 1.93 %
+Finite-tip check, |H_finite / H_semi - 1| at each sensor: T1 0.00 %, T2 0.20 %, T3 0.52 %, T4 1.06 %, T5 1.93 %
 (the finite form is used for every sensor)
 
 sensor x (mm) | mean meas  mean th   diff | B meas   B th  ratio | lag meas  lag th   diff dt meas (s) dt th (s) | rms (meas - th)
     T1    0.0 |    36.666   36.666 +0.000 |  6.455  6.455  1.000 |    0.000   0.000 +0.000         0.0       0.0 |           0.054
-    T2   25.4 |    36.015   35.809 +0.206 |  5.033  4.870  1.033 |    0.239   0.256 -0.018        11.4      12.2 |           0.250
-    T3   50.8 |    35.473   35.064 +0.409 |  3.718  3.668  1.013 |    0.515   0.511 +0.004        24.6      24.4 |           0.415
-    T4   76.2 |    34.785   34.420 +0.365 |  2.775  2.753  1.008 |    0.773   0.766 +0.007        36.9      36.6 |           0.371
-    T5  101.6 |    34.425   33.869 +0.557 |  2.079  2.055  1.011 |    1.047   1.024 +0.023        50.0      48.9 |           0.564
+    T2   25.4 |    36.015   35.830 +0.185 |  5.033  4.871  1.033 |    0.239   0.257 -0.018        11.4      12.3 |           0.234
+    T3   50.8 |    35.473   35.102 +0.371 |  3.718  3.669  1.013 |    0.515   0.513 +0.002        24.6      24.5 |           0.377
+    T4   76.2 |    34.785   34.472 +0.313 |  2.775  2.754  1.008 |    0.773   0.769 +0.004        36.9      36.7 |           0.320
+    T5  101.6 |    34.425   33.932 +0.493 |  2.079  2.055  1.011 |    1.047   1.028 +0.019        50.0      49.1 |           0.501
 
 lag = phase behind T1 (rad), dt = lag / w. diff = measured - theory.
 
-One radian of lag is reached at x = l_phase = 98 mm, inside the sensor span (T5 at 101.6 mm). The predicted swing there is 2.13 C, against a fit residual of 0.063 C rms per sensor, so it is resolved.
-l_mean = sqrt(kappa / nu) = 225 mm does not depend on the period: the time-averaged part has no d/dt term, so only conduction against side loss sets it.
+One radian of lag is reached at x = l_phase = 98 mm, inside the sensor span (T5 at 101.6 mm). The predicted swing there is 2.14 C, against a fit residual of 0.063 C rms per sensor, so it is resolved.
+l_mean = sqrt(kappa / nu) = 229 mm does not depend on the period: the time-averaged part has no d/dt term, so only conduction against side loss sets it.
 
 Simulator overlay: not added yet (no --sim file). Hook ready in this script.

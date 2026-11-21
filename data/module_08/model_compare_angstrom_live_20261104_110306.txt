@@ -1,10 +1,10 @@
 python3 python/analysis/angstrom_model_compare.py data/module_08/angstrom_live_20261104_110306.csv --room 27.1 --window 300:887.2:2687.2
 
-kappa = 9.289e-05 m2/s, nu = 0.001831 1/s, room 27.10 C, L = 281.9 mm; offsets applied; boundary = measured T1
+kappa = 9.257e-05 m2/s, nu = 0.001764 1/s, room 27.10 C, L = 281.9 mm; offsets applied; boundary = measured T1
 
 Window 300 s, 887.2 to 2687.2 s:
   sensor rms res (C) mean res (C)  B meas  B model  ratio phase meas-model (rad)
-  T2           0.251        0.213   5.035    4.873  1.033                  0.018
-  T3           0.425        0.423   3.720    3.672  1.013                 -0.001
-  T4           0.387        0.385   2.775    2.758  1.006                 -0.003
-  T5           0.584        0.581   2.076    2.060  1.008                 -0.016
+  T2           0.236        0.194   5.035    4.873  1.033                  0.019
+  T3           0.390        0.388   3.720    3.672  1.013                  0.000
+  T4           0.339        0.337   2.775    2.758  1.006                 -0.000
+  T5           0.526        0.523   2.076    2.061  1.007                 -0.013

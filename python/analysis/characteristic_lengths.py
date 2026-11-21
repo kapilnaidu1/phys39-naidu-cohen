@@ -15,7 +15,7 @@ Step 1, fitted lengths per retained window:
   without T2, whose mean is off on 10 Nov (+1.2 C) and 11 Nov (+0.35 C);
   leaving T2 out moves the 2 and 4 Nov values by 0.01 1/m or less.
 Step 2, parameters: kappa and nu per window, weighted per period and over all
-  nine windows. The chosen pair is the weighted mean of the finite-rod fits;
+  retained windows (listed in angstrom_windows.py). The chosen pair is the weighted mean of the finite-rod fits;
   its total error adds the common position, L and D systematic from the Monte
   Carlo in part2_parameters.txt (total^2 - stat^2; same window weights as here).
 Curves: 1/m = sqrt(kappa/nu), q + i q' = sqrt((nu + i w)/kappa), root with
@@ -47,18 +47,9 @@ REPO = os.path.dirname(os.path.dirname(HERE))
 D8 = os.path.join(REPO, "data", "module_08")
 FIG = os.path.join(REPO, "docs", "figures", "module_08")
 L, SL = 0.2819, 0.0013
-ROOM = {"20261102": 22.53, "20261104": 27.10, "20261110": 24.28, "20261111": 24.37}
-WINDOWS = [   # label, fit csv (angstrom_fit output), settled cycles
-    ("2 Nov 100 s", "angstrom_fit_angstrom_live_20261102_094506_PI_100s.csv", 5),
-    ("10 Nov 100 s", "angstrom_fit_sammy_angstrom_live_20261110_164057_PI_100s.csv", 3),
-    ("4 Nov 180 s", "angstrom_fit_angstrom_live_20261104_092527_PI_180s.csv", 5),
-    ("4 Nov 240 s", "angstrom_fit_angstrom_live_20261104_092527_PI_240s.csv", 5),
-    ("10 Nov 240 s", "angstrom_fit_sammy_angstrom_live_20261110_164057_PI_240s.csv", 6),
-    ("4 Nov 300 s", "angstrom_fit_angstrom_live_20261104_110306_PI_300s.csv", 6),
-    ("2 Nov 480 s", "angstrom_fit_angstrom_live_20261102_094506_PI_480s.csv", 5),
-    ("10 Nov 480 s", "angstrom_fit_sammy_angstrom_live_20261110_164057_PI_480s.csv", 3),
-    ("11 Nov 480 s", "angstrom_fit_angstrom_live_20261111_094735_PI_480s.csv", 6),
-]
+from angstrom_windows import WINDOWS as _W, CROSS_CHECK as _X  # noqa: E402
+WINDOWS = [(lab, name, ncyc) for lab, name, ncyc, _ in _W]   # label, fit csv, settled cycles
+ROOMS = {name: room for _, name, _, room in _W + _X}
 M7 = (4.117, 0.07)
 
 
@@ -69,14 +60,14 @@ def wmean(v, s):
 
 
 def mc_sys(fname="part2_parameters.txt"):
-    """Nine-window weighted means from a part2_parameters output, with the common
+    """All-window weighted means from a part2_parameters output, with the common
     geometry systematic sqrt(total^2 - stat^2). part2_parameters.txt uses the same
     position weighting as this script (so its means equal ours);
     part2_parameters_measurement.txt is the measurement-only weighting check."""
     s = open(os.path.join(D8, fname)).read()
     out = {}
     for name in ("kappa", "nu"):
-        m = re.search(rf"over all nine windows.*?\n\s+{name}\s+([\d.]+)\s+stat ([\d.]+)\s+total ([\d.]+)",
+        m = re.search(rf"over all \d+ windows.*?\n\s+{name}\s+([\d.]+)\s+stat ([\d.]+)\s+total ([\d.]+)",
                       s, re.S)
         st, tot = float(m.group(2)), float(m.group(3))
         out[name] = (float(m.group(1)), st, tot, np.sqrt(max(tot ** 2 - st ** 2, 0)))
@@ -103,13 +94,13 @@ def main():
         q, sq, qp, sqp, k, sk, nu, snu, chi2, dof = ff.fit(x, B, sB, phi, sphi, w, L, dxv, True)
         xm, am, sa = mp.load(path)
         s_a = np.sqrt(np.nan_to_num(sa) ** 2 + sem ** 2)
-        date = re.search(r"(2026\d{4})_", name).group(1)
-        p, e, c2m, dofm, res, _ = mp.fit(xm, am, s_a, dxm, L, ROOM[date], use)
+        troom = ROOMS[name]
+        p, e, c2m, dofm, res, _ = mp.fit(xm, am, s_a, dxm, L, troom, use)
         m = p[1] / L
         sm = m * np.hypot(e[1] / p[1], SL / L)
         rows.append(dict(label=label, name=name, P=P, ncyc=ncyc, q=q, sq=sq, qp=qp, sqp=sqp,
                          kap=k, skap=sk, nu=nu, snu=snu, chi2=chi2, dof=dof, m=m, sm=m and sm,
-                         chi2m=c2m, dofm=dofm, Tinf=ROOM[date]))
+                         chi2m=c2m, dofm=dofm, Tinf=troom))
     sysd = mc_sys()
     buf = io.StringIO()
     with redirect_stdout(buf):
@@ -132,8 +123,9 @@ def main():
                   f"{r['nu'] * 1e3:8.2f}+/-{r['snu'] * 1e3:4.2f} {np.sqrt(r['nu'] / r['kap']):10.2f}")
         K, sK, cK = wmean([r["kap"] for r in rows], [r["skap"] for r in rows])
         N, sN, cN = wmean([r["nu"] for r in rows], [r["snu"] for r in rows])
-        print(f"\nAll nine windows, weighted: kappa = {K * 1e5:.3f} +/- {sK * 1e5:.3f} (stat) 1e-5 m2/s, "
-              f"chi2 {cK:.1f}/8; nu = {N * 1e3:.3f} +/- {sN * 1e3:.3f} (stat) 1e-3 1/s, chi2 {cN:.1f}/8")
+        nw = len(rows)
+        print(f"\nAll {nw} windows, weighted: kappa = {K * 1e5:.3f} +/- {sK * 1e5:.3f} (stat) 1e-5 m2/s, "
+              f"chi2 {cK:.1f}/{nw - 1}; nu = {N * 1e3:.3f} +/- {sN * 1e3:.3f} (stat) 1e-3 1/s, chi2 {cN:.1f}/{nw - 1}")
         print("\nBy period (weighted over days):")
         per = {}
         for P in sorted({r["P"] for r in rows}):
@@ -147,7 +139,7 @@ def main():
         worst = max(per, key=lambda P: abs(per[P][0] - K) / per[P][1])
         k, sk = per[worst][0], per[worst][1]
         print(f"Most departing period: {worst:.0f} s, kappa {k * 1e5:.2f} +/- {sk * 1e5:.2f}, "
-              f"{(k - K) / sk:+.1f} sigma from the nine-window mean.")
+              f"{(k - K) / sk:+.1f} sigma from the {nw}-window mean.")
         sKs, sNs = sysd["kappa"][3] * 1e-5, sysd["nu"][3] * 1e-3
         sKt, sNt = np.hypot(sK, sKs), np.hypot(sN, sNs)
         print("\nChosen pair (weighted mean of the finite-rod window fits):")
@@ -166,10 +158,10 @@ def main():
         mnu = np.sqrt(N / K)
         smnu = 0.5 * mnu * np.hypot(sNt / N, sKt / K)
         ms, sms, cms = wmean([r["m"] for r in rows], [r["sm"] for r in rows])
-        sms *= np.sqrt(max(cms / 8, 1.0))
+        sms *= np.sqrt(max(cms / (nw - 1), 1.0))
         print(f"\nMean-decay length: from the pair, 1/m = sqrt(kappa/nu) = {1000 / mnu:.0f} mm "
               f"(m = {mnu:.2f} +/- {smnu:.2f} 1/m).")
-        print(f"  From the mean profiles: m = {ms:.2f} +/- {sms:.2f} 1/m weighted (chi2 {cms:.0f}/8, error scaled; "
+        print(f"  From the mean profiles: m = {ms:.2f} +/- {sms:.2f} 1/m weighted (chi2 {cms:.0f}/{nw - 1}, error scaled; "
               f"run-to-run sd {np.std([r['m'] for r in rows], ddof=1):.2f}); 1/m = {1000 / ms:.0f} mm.")
         print(f"  Module 7 full-length profile: m = {M7[0]:.3f} +/- {M7[1]:.2f} 1/m, 1/m = {1000 / M7[0]:.0f} mm.")
         print(f"  Heat loss seen by the mean profile: kappa m^2 = {K * ms ** 2 * 1e3:.2f} 1e-3 1/s, against "
@@ -220,10 +212,9 @@ def main():
         ax.plot(Tg, curves[i] * 1000, color=col, lw=1.6, label=f"{lab} (theory)")
         for r in rows:
             v, s = r[key], r[skey]
-            off = {100: 0, 180: 0, 240: 0, 300: 0, 480: 0}
-            jit = {"2 Nov": -6, "4 Nov": 0, "10 Nov": 6, "11 Nov": 12}[r["label"].split(" ")[0] + " "
-                                                                         + r["label"].split(" ")[1]]
-            ax.errorbar(r["P"] + jit + off.get(r["P"], 0), 1000 / v, yerr=1000 * s / v ** 2, fmt=mk, color=col,
+            jit = {"2 Nov": -6, "4 Nov": -2, "10 Nov": 2, "11 Nov": 6, "16 Nov": 10, "18 Nov": 0}[
+                r["label"].split(" ")[0] + " " + r["label"].split(" ")[1]]
+            ax.errorbar(r["P"] + jit, 1000 / v, yerr=1000 * s / v ** 2, fmt=mk, color=col,
                         ms=5, mfc="white" if r["ncyc"] < 5 else col, capsize=2, lw=1)
     ax.axhline(L * 1000, color="k", ls="--", lw=1)
     ax.text(105, L * 1000 + 4, f"L = {L * 1000:.1f} mm (T1 hole to tip)", fontsize=8)
@@ -233,7 +224,7 @@ def main():
     ax.axvline(480, color="#999999", lw=0.6, ls=":")
     ax.text(470, 8, "480 s runs\n(used for 500 s)", fontsize=7, ha="right", color="#555555")
     ax.set_xticks([100, 200, 300, 400, 500])
-    ax.set_xlim(90, 510)
+    ax.set_xlim(85, 515)
     ax.set_ylim(0, 330)
     ax.set_xlabel("forcing period τ (s)")
     ax.set_ylabel("length (mm)")

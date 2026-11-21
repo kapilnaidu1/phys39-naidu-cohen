@@ -1,0 +1,6 @@
+python3 python/analysis/angstrom_finite_fit.py data/module_08/angstrom_fit_sammy_angstrom_live_20261116_111935_PI_200s.csv --length-mm 281.9 --dx-mm 1
+
+L = 281.9 mm (T1 hole to rod top), position uncertainty 1 mm for T2..T5
+                                            file         model      q (1/m)  q_prime (1/m)  kappa (1e-5 m2/s)  nu (1e-3 1/s)  chi2/dof
+angstrom_fit_sammy_angstrom_live_20261116_111935_PI_200s.csv semi-infinite  13.33±0.16    12.81±0.15        9.20±0.15     1.25±0.53  13.1/6
+angstrom_fit_sammy_angstrom_live_20261116_111935_PI_200s.csv    finite rod  13.34±0.16    12.87±0.15        9.15±0.15     1.12±0.52  13.0/6

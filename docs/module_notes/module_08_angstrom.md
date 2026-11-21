@@ -404,3 +404,15 @@ sits in its hole before the next run.
 **All nine windows (finite rod):** weighted mean 9.29 ± 0.06 × 10⁻⁵ m²/s,
 χ² = 6.5 for 8 degrees of freedom. The 480 s period now has two windows with at
 least 5 settled cycles (2 Nov 9.40 ± 0.24, 11 Nov 9.27 ± 0.35).
+
+## 10. 18 November, aborted 400 s attempts on Kapil's laptop (not used)
+
+All with Sammy's sketch and GUI; files in `data/module_08_sammy/`. The usable
+400 s run of that day is Sammy's `sammy_angstrom_live_20261118_104629` (his laptop).
+
+| File | What happened |
+|---|---|
+| `sammy_angstrom_live_20261118_092242`, `_092338` | Start-up. The TEC thermistor read nan, so the sketch latched after 5 bad TEC readings. Supply off, TEC wiring reseated. |
+| `sammy_angstrom_live_20261118_092710` | Idle baseline after reseating: TEC 22.76, T1 to T5 22.45 to 22.84 °C raw; room 22.70 °C with offsets. 15 min hold started; T5 read above T4 during the warm-up, so the run was stopped to reseat T5. |
+| `sammy_angstrom_live_20261118_094917` | Restart. T5 and then T3 spiked while the leads were pressed. Serial records stopped at 10:04:00 (t = 881 s, still in the hold) with no error logged; USB replugged. |
+| `sammy_angstrom_live_20261118_100902` | Restart with a 10 min hold. The TEC supply was still off for the first minute (PWM rose with no heating), restarted at t = 133 s. 400 s cycles from t = 687 s; T1 jumped by up to 5 °C from t = 870 s and every channel jumped together at t = 1167 s, then ran about 7 times noisier. Stopped at t = 1436 s; the run then moved to Sammy's laptop. |

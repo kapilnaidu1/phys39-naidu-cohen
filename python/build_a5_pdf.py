@@ -15,7 +15,7 @@ The Git checkpoint on the first page is the commit checked out when the PDF
 is built (git rev-parse HEAD), which holds the code, data, figures and the
 Markdown source cited in the PDF.
 
-Figures come from python/analysis/angstrom_fit.py.
+Figures come from python/analysis/a5_naidu_figures.py.
 """
 
 import os
@@ -47,7 +47,8 @@ def register_fonts():
              ("DJSerif-Bold", "DejaVuSerif-Bold.ttf"),
              ("DJSerif-Italic", "DejaVuSerif-Italic.ttf"),
              ("DJSerif-BoldItalic", "DejaVuSerif-BoldItalic.ttf"),
-             ("DJMono", "DejaVuSansMono.ttf")]
+             ("DJMono", "DejaVuSansMono.ttf"),
+             ("DJSans", "DejaVuSans.ttf")]
     for name, filename in faces:
         path = os.path.join(FONT_DIR, filename)
         if not os.path.exists(path):
@@ -88,6 +89,7 @@ def inline(text):
         text = text.replace(f"&lt;{tag}&gt;", f"<{rl}>")
         text = text.replace(f"&lt;/{tag}&gt;", f"</{rl}>")
     text = re.sub(r"`([^`]+)`", rf'<font name="{MONO}">\1</font>', text)
+    text = text.replace("\u2113", '<font name="DJSans">\u2113</font>')  # script l: not in DejaVu Serif
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"(?<![\w*])\*([^*\n]+)\*(?![\w*])", r"<i>\1</i>", text)
     return text
@@ -123,7 +125,7 @@ def image(rel_path):
     if not os.path.exists(path):
         raise SystemExit(f"{path} not found. Run the analysis scripts named in the A5 text first.")
     img = Image(path)
-    img._restrictSize(TEXT_WIDTH, 6.6 * inch)
+    img._restrictSize(TEXT_WIDTH, 4.95 * inch)
     img.hAlign = "CENTER"
     return img
 
@@ -222,7 +224,7 @@ def build():
         doc = SimpleDocTemplate(
             OUT, pagesize=letter, leftMargin=MARGIN, rightMargin=MARGIN,
             topMargin=MARGIN, bottomMargin=0.62 * inch,
-            title="A5: Angstrom Derivation and Model-Validity Plan",
+            title="A5: S18 Evidence, Boundary Control and the Angstrom Method",
             author="Kapil Naidu",
             subject="Phys 39 Module 8, Angstrom method")
         doc.build(story(), onFirstPage=footer, onLaterPages=footer)

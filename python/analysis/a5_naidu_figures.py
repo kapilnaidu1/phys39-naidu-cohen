@@ -113,7 +113,7 @@ def fig1(off):
     ax[1, 0].set_ylabel("PWM (counts)")
     ax[1, 0].set_ylim(-280, 280)
     ax[0, 0].legend(fontsize=7.5, loc="upper right", framealpha=0.95)
-    fig.suptitle("Boundary control: requested setpoint 40 + 16 cos ωt °C, measured TEC and T1, and the applied "
+    fig.suptitle("Boundary control: requested setpoint 40 + 16 sin(2πt/τ) °C, measured TEC and T1, and the applied "
                  "PWM (±255 is the clamp). Three settled cycles each; offsets applied.", fontsize=10)
     fig.tight_layout()
     fig.savefig(os.path.join(FIG, "a5_naidu_fig1_control.png"), dpi=140)

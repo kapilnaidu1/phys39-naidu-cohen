@@ -52,10 +52,18 @@ python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 480 --cycles 3
 python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 240 --cycles 6 --t-end 5909.345 --offsets $OFF --mask ${S}_mask.csv
 python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 100 --cycles 3 --t-end 6609.818 --offsets $OFF --mask ${S}_mask.csv
 python3 python/analysis/angstrom_fit.py data/module_08/angstrom_live_20261111_094735.csv --mode PI --period 480 --cycles 6 --t-end 4013.8 --offsets $OFF
+S=data/module_08_sammy/sammy_angstrom_live_20261116_090538
+python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 100 --cycles 6 --t-end 1792.7 --offsets $OFF
+python3 python/analysis/angstrom_fit.py $S.csv --mode PI --period 480 --cycles 7 --t-end 5633.1 --offsets $OFF
+python3 python/analysis/angstrom_fit.py data/module_08_sammy/sammy_angstrom_live_20261116_111935.csv --mode PI --period 200 --cycles 6 --t-end 1642.7 --offsets $OFF
+python3 python/analysis/angstrom_fit.py data/module_08_sammy/sammy_angstrom_live_20261118_104629.csv --mode PI --period 400 --cycles 5 --t-end 4326.4 --offsets $OFF \
+    --mask data/module_08/sammy_angstrom_live_20261118_104629_mask.csv
+python3 python/analysis/angstrom_fit.py data/module_08_sammy/sammy_angstrom_live_20261117_162612.csv --mode PI --period 400 --cycles 5 --t-end 4461.2 --offsets $OFF   # cross-check only
+# the retained windows and their room temperatures are listed in python/analysis/angstrom_windows.py
 
 python3 python/analysis/angstrom_finite_fit.py data/module_08/angstrom_fit_<run>_PI_<P>s.csv ... --length-mm 281.9 --dx-mm 1
-python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_*_PI_*s.csv
-python3 python/analysis/angstrom_mean_profile.py data/module_08/angstrom_fit_*_PI_*s.csv --exclude T2 --tag noT2
+python3 python/analysis/angstrom_mean_profile.py <the 13 fit files of angstrom_windows.py>
+python3 python/analysis/angstrom_mean_profile.py <the 13 fit files> --exclude T2 --tag noT2
 
 # Stage 6 and the control comparison (added 16 Nov)
 python3 python/analysis/part2_parameters.py --draws 2000 --seed 1   # common systematic (run before the next line)
@@ -64,7 +72,8 @@ python3 python/analysis/characteristic_lengths.py   # 1/m, 1/q, 1/q' per window,
 python3 python/analysis/stage6_300s.py              # theory T(x,t) at 300 s and overlay on the measured traces
 python3 python/analysis/stage6_300s_sim.py          # 300 s: measured vs course simulator
 python3 python/analysis/angstrom_noT2_check.py      # kappa with and without T2
-python3 python/analysis/angstrom_tracking.py        # S18.3 and S18.6 to S18.8 tracking numbers
+python3 python/analysis/angstrom_tracking.py        # S18.3, S18.4 and S18.6 to S18.8 tracking numbers
+python3 python/analysis/a5_naidu_figures.py         # the four A5 figure groups
 ```
 
 Outputs: `data/module_08/angstrom_fit_*.txt/.csv`, `angstrom_finite_*.txt`,
@@ -86,15 +95,22 @@ All PI, Ta 40 °C, Tb 16 °C. κ in 10⁻⁵ m²/s, ν in 10⁻³ s⁻¹, q and 
 | 10 Nov | 240 s | 6 (2 to 7) | 12.42 ± 0.15 | 11.52 ± 0.12 | 9.14 ± 0.14 | 9.10 ± 0.14 | 1.7 ± 0.4 |
 | 10 Nov | 100 s | 3 (5 to 7) | 18.73 ± 0.23 | 18.06 ± 0.22 | 9.28 ± 0.16 | 9.28 ± 0.16 | 2.4 ± 1.1 |
 | 11 Nov | 480 s | 6 (2 to 7) | 9.37 ± 0.25 | 7.90 ± 0.20 | 8.81 ± 0.33 | 9.27 ± 0.35 | 2.0 ± 0.5 |
+| 16 Nov | 100 s | 6 (7 to 12) | 18.74 ± 0.24 | 18.21 ± 0.22 | 9.21 ± 0.16 | 9.20 ± 0.16 | 1.8 ± 1.1 |
+| 16 Nov | 200 s | 6 (2 to 7) | 13.33 ± 0.16 | 12.80 ± 0.15 | 9.21 ± 0.15 | 9.15 ± 0.15 | 1.1 ± 0.5 |
+| 18 Nov | 400 s | 5 (4 to 8, T3 burst masked) | 9.97 ± 0.18 | 8.70 ± 0.18 | 9.05 ± 0.25 | 9.29 ± 0.25 | 1.7 ± 0.4 |
+| 16 Nov | 480 s | 7 (2 to 8) | 9.33 ± 0.15 | 7.99 ± 0.11 | 8.78 ± 0.18 | 9.19 ± 0.18 | 1.7 ± 0.3 |
+| 17 Nov (cross-check) | 400 s | 5 (3 to 7) | 10.07 ± 0.16 | 8.82 ± 0.10 | 8.84 ± 0.18 | 9.05 ± 0.17 | 1.6 ± 0.3 |
 
-q and q′ are the semi-infinite slopes from `angstrom_fit.py`.
+q and q′ are the semi-infinite slopes from `angstrom_fit.py`. The 16 to 18 Nov
+runs are Sammy's; the window choices are explained in `angstrom_windows.py`.
 
-- κ, all nine windows (finite rod): weighted mean **9.29 ± 0.06** (stat)
-  ± 0.14 (common position systematic), χ² = 6.4 for 8 degrees of freedom. Only
-  the six windows with 5 or more settled cycles: 9.30. Either way the periods
-  and days agree. This is 35 % above the handbook 6061-T6 value (6.9).
-- ν, all nine: **1.83 ± 0.15 × 10⁻³ s⁻¹** (χ² 5.4/8). Single windows have 15 to
-  46 % errors: ν is a small difference of two nearly equal numbers.
+- κ, all 13 windows (finite rod, the 17 Nov run left out): weighted mean
+  **9.26 ± 0.05** (stat) ± 0.14 (common position systematic), χ² = 7.5 for 12
+  degrees of freedom. Only the 11 windows with 5 or more settled cycles: 9.26.
+  The periods and days agree. This is 34 % above the handbook 6061-T6 value
+  (6.9).
+- ν, all 13: **1.76 ± 0.12 × 10⁻³ s⁻¹** (χ² 7.2/12). Single windows have 15 to
+  60 % errors: ν is a small difference of two nearly equal numbers.
 
 **Mean profile, m = μ/L (m⁻¹)**, T2 left out of every window (its mean is off
 on 10 and 11 Nov), against Module 7 (4.117 ± 0.07) and √(ν/κ) from the
@@ -111,33 +127,41 @@ finite-rod fit of the same window (`characteristic_lengths.txt`):
 | 2 Nov | 480 s | 4.07 ± 0.21 | 0.5/2 | 4.66 |
 | 10 Nov | 480 s | 4.28 ± 0.11 | 1.1/2 | 4.50 |
 | 11 Nov | 480 s | 4.21 ± 0.11 | 6.4/2 | 4.60 |
+| 16 Nov | 100 s | 4.50 ± 0.12 | 0.1/2 | 4.48 |
+| 16 Nov | 200 s | 5.09 ± 0.35 | 0.0/2 | 3.50 |
+| 18 Nov | 400 s | 3.91 ± 0.09 | 4.8/2 | 4.25 |
+| 16 Nov | 480 s | 4.33 ± 0.04 | 0.5/2 | 4.35 |
 
-- Mean-profile m: weighted 4.35 ± 0.09 (error scaled for χ² 62/8), run-to-run
-  sd 0.25, much more scatter than the single-fit errors. Changing T∞ by
-  ±0.1 °C moves m by only ±0.03. The 4 Nov 300 s value is the lowest; that run
-  started with the rod still warm and used the morning's room temperature.
-- From the chosen pair, √(ν/κ) = 4.44 ± 0.18. The heat loss the mean profile
-  implies, κm² = 1.76 × 10⁻³ s⁻¹, is 0.5σ from ν = 1.83 × 10⁻³ s⁻¹, so the
-  oscillation and the mean profile agree. Module 7's 4.117 is 1.7σ below the
+- Mean-profile m: weighted 4.32 ± 0.07 (error scaled for χ² 91/12), run-to-run
+  sd 0.33, much more scatter than the single-fit errors. Changing T∞ by
+  ±0.1 °C moves m by only ±0.03, but a wrong T∞ by a degree or two moves it a
+  lot. The lowest values (4 Nov 300 s, 18 Nov 400 s) are runs that started with
+  the rod still warm and used an earlier baseline as T∞; with the 18 Nov note
+  value (24.9 °C) instead of 22.70 °C that window gives 4.53. The 16 Nov 200 s
+  run (5.09) had no hold, so its mean was still rising.
+- From the chosen pair, √(ν/κ) = 4.37 ± 0.15. The heat loss the mean profile
+  implies, κm² = 1.73 × 10⁻³ s⁻¹, is 0.3σ from ν = 1.76 × 10⁻³ s⁻¹, so the
+  oscillation and the mean profile agree. Module 7's 4.117 is 1.5σ below the
   pair. Single-window √(ν/κ) values are weak because q² − q′² is a small
   difference.
 
-**Update, 16 November (nine windows, `characteristic_lengths.txt`).** With the
-11 Nov 480 s window added, the finite-rod κ over all nine windows is
-9.29 ± 0.06 (stat), χ² = 6.4 for 8; adding the common position error from the
-Part II Monte Carlo gives **κ = 9.29 ± 0.15** and **ν = 1.83 ± 0.15 × 10⁻³ s⁻¹**.
+**Update, 21 November (13 windows, `characteristic_lengths.txt`).** With
+Sammy's 16 and 18 Nov windows added (100, 200, 400 and 480 s), the finite-rod κ
+over all 13 windows is 9.26 ± 0.05 (stat), χ² = 7.5 for 12; adding the common
+position error from the Part II Monte Carlo gives **κ = 9.26 ± 0.15** and
+**ν = 1.76 ± 0.12 × 10⁻³ s⁻¹**.
 This is the pair used everywhere: the curves, the 300 s comparison and Part II
 (`part2_parameters.py` now uses the same window weights). A common stretch of
 the spacing changes κ but cancels in ν, which is why the systematic is 0.14 on
 κ and essentially zero on ν. Weighting the points by cycle-to-cycle errors only
 (`part2_parameters.py --weighting measurement`) gives 9.17; the difference is
 how the spatial points are weighted and lies inside the quoted error. The period that
-departs most is 100 s (9.43 ± 0.13, 1.1σ). With the finite-rod q and q′,
-m = √(ν/κ) = 4.44 ± 0.18 m⁻¹, which agrees with the mean profiles (4.35 ± 0.09,
-T2 left out for every window); the earlier semi-infinite slopes gave a larger
-4.85 because the tip lowers q more than q′ at 480 s. Leaving T2 out
-of the amplitude and phase fits changes κ by −0.1 % overall (−0.8 to +0.3 % per
-window, `angstrom_noT2_check.txt`) and brings each window's χ² down to 1 to 4
+departs most is 100 s (9.34 ± 0.10, 0.8σ). With the finite-rod q and q′,
+m = √(ν/κ) = 4.37 ± 0.15 m⁻¹, which agrees with the mean profiles (4.32 ± 0.07,
+T2 left out for every window); semi-infinite slopes give larger values
+because the tip lowers q more than q′ at 400 and 480 s. Leaving T2 out
+of the amplitude and phase fits changes κ by −0.2 % overall (−0.8 to +0.3 % per
+window, `angstrom_noT2_check.txt`) and brings each window's χ² down to 1 to 7
 for 4 degrees of freedom, so T2 carries most of the point scatter but does not
 bias κ. Characteristic-length plot: `docs/figures/module_08/characteristic_lengths.png`;
 300 s theory and overlay: `stage6_300s_theory.png`, `stage6_300s_overlay.png`.
@@ -146,10 +170,10 @@ bias κ. Characteristic-length plot: `docs/figures/module_08/characteristic_leng
 T1 as boundary (finite tip; the tip changes the oscillation by 0.2 % at T2 to
 1.9 % at T5). Agreement: amplitudes at T3 to T5 within 1.3 % and lags within
 0.02 rad (1 s) of the measured ones; measured lags behind T1 are 11.4, 24.6,
-36.9 and 50.0 s at T2 to T5 against 12.2, 24.4, 36.6 and 48.9 s predicted.
-Discrepancy: the measured means at T2 to T5 sit 0.21, 0.41, 0.37 and 0.56 °C
+36.9 and 50.0 s at T2 to T5 against 12.3, 24.5, 36.7 and 49.1 s predicted.
+Discrepancy: the measured means at T2 to T5 sit 0.19, 0.37, 0.31 and 0.49 °C
 above the predicted mean profile, and the gap grows through the window. This
-run's own mean profile has m = 3.79 against 4.44 from the pair; it started with
+run's own mean profile has m = 3.79 against 4.36 from the pair; it started with
 the rod still warm and used the 09:30 room temperature, so T∞ and the slowly
 settling mean (1/ν is about 9 min) are the likely causes, not the oscillation.
 One radian of lag is reached at ℓ_phase = 98 mm, just inside T5 (101.6 mm), where
@@ -198,22 +222,23 @@ analysis uses the measured T1 as the boundary.
   3 % of the handbook 6.90, and heat spreads more slowly in it: its swing falls
   to 0.277 by 101.6 mm against our 0.322, and it lags 0.14 rad (7 s) more.
   Our rod behaves as if κ were 31 % higher than the simulator's. That is our
-  35 % excess over the handbook seen from the other side, and it is far larger
+  34 % excess over the handbook seen from the other side, and it is far larger
   than the fit errors (κ = 9.33 ± 0.15 at this period).
 - **Next measurement that would best resolve it:** run the same apparatus and
   analysis on a second rod of known, certified alloy. If it also comes out
-  about 35 % high, the cause is in our sensors or their contact; if it gives its
+  about 34 % high, the cause is in our sensors or their contact; if it gives its
   handbook value, our rod is not 6061-T6. That separates the two candidates
   with the equipment we already have.
 
 ## Approximation checks
 
 - **Finite length.** Finite-rod against semi-infinite κ: under 1 % at 100 to 300 s,
-  about 5 % at 480 s (8.93 to 9.40 and 8.78 to 9.22). The finite-rod value is used.
-- **Transverse Biot number.** Bi = (ν/κ)R²/4 with R = 6.378 mm: 1.4 × 10⁻⁴ to
-  4.2 × 10⁻⁴ for every window, 2.0 × 10⁻⁴ from the chosen pair. That is far
+  about 3 % at 400 s and 5 % at 480 s (for example 9.05 to 9.29 at 400 s and
+  8.78 to 9.19 at 480 s). The finite-rod value is used.
+- **Transverse Biot number.** Bi = (ν/κ)R²/4 with R = 6.378 mm: 1.2 × 10⁻⁴ to
+  4.2 × 10⁻⁴ for every window, 1.9 × 10⁻⁴ from the chosen pair. That is far
   below 0.1, so the cross-section is isothermal and the 1-D model holds.
-- **Residuals.** The joint amplitude and phase fits have χ² of 9.6 to 25.3 for 6
+- **Residuals.** The joint amplitude and phase fits have χ² of 9.6 to 32.9 for 6
   degrees of freedom, and errors are scaled up by √(χ²/dof) where that exceeds 1. Mean-profile
   residuals on 2 and 4 Nov are under 0.11 °C except T3 at 2 Nov 100 s (+0.23 °C).
 
@@ -221,7 +246,20 @@ analysis uses the measured T1 as the boundary.
 
 - First cycles after a start or a period change fail the settling rule:
   2 Nov 480 s cycle 1; 4 Nov 240 s and 180 s cycles 1 and 2; 4 Nov 300 s cycle 1;
-  10 Nov 240 s cycle 1.
+  10 Nov 240 s cycle 1; 16 Nov 200 s and 480 s cycle 1; 18 Nov 400 s cycle 1.
+- **16 Nov, 100 s: cycles 7 to 12.** Settings were re-sent at 1032 s (cycle 5),
+  which disturbed cycles 5 and 6. From cycle 8 to 9 T5's amplitude rose 3.4 %
+  (0.018 °C at 0.53 °C), just outside the rule; strictly cycles 9 to 12 pass.
+- **18 Nov, 400 s: cycles 4 to 8, T3 masked at 2445 to 2467 s**
+  (`data/module_08/sammy_angstrom_live_20261118_104629_mask.csv`): a 22 s burst
+  of jumps on T3 only, cause unknown. T5 steps −3.9 % and +3.1 % between cycles
+  5, 6 and 7 (about 0.09 °C), so strictly only cycles 2 to 5 (4) pass. The other
+  5-cycle windows give κ 9.45 ± 0.23 (2 to 6) and 9.42 ± 0.24 (3 to 7) against
+  9.29 ± 0.25 (4 to 8). T∞ for this run is the 09:30 baseline, 22.70 °C, not the
+  24.9 °C in the run's note, because the rod was still cooling from the
+  morning's aborted attempts.
+- **17 Nov, 400 s: cross-check only.** Cycle 6 drops 3 to 4 % on T2 to T4;
+  strictly 4 cycles pass. Its κ (9.05 ± 0.17) is within 1σ of the 18 Nov value.
 - **10 Nov, T5 masked** at 1860 to 2618 s and 3060 to 3141 s (reads 1 to 4 °C
   above its prediction from T3 and T4; Sammy's mask). Also T3 to T5 at 36 to
   200 s (leads handled before the run, outside every fit window). A cycle with

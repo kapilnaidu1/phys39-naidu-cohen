@@ -1,6 +1,10 @@
 # Module 8, Part I: Angstrom method
 
-Gap analysis against the rewritten course page (16 Nov): `module_08_gap_analysis.md`.
+Gap analysis against the rewritten course page (updated 21 Nov): `module_08_gap_analysis.md`.
+
+This log is dated. Combined values quoted in it ("all nine windows", 9.29, 35 %) are as of
+those dates; the current set is 13 windows, κ = (9.26 ± 0.15) × 10⁻⁵ m²/s, ν = (1.76 ± 0.12) ×
+10⁻³ s⁻¹ (`data/module_08/characteristic_lengths.txt`, `module_08_part1_complete.md`).
 
 **Read first:** `module_08_part1_complete.md` answers the whole course page in order with all results; this file is the detailed bench log.
 

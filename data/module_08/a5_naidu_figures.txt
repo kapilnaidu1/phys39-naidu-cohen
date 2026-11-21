@@ -1,0 +1,34 @@
+python3 python/analysis/a5_naidu_figures.py
+
+Chosen pair (characteristic_lengths.txt): kappa 9.2570e-05 +/- 1.5e-06 m2/s (total), +/- 5.1e-07 (stat); nu 1.7640e-03 +/- 1.2e-04 1/s
+
+Fig 1: control windows (numbers for the whole window, from angstrom_tracking.tracking)
+window                 t0..t1 (s) cyc        drawn (s) mean TEC   B/Tb lag (s) RMS err   PWM range T1 B/Tb
+2 Nov OL 100 s     778.9.. 1078.9   3   778.9.. 1078.9    39.02  0.236    22.6   11.27     3..67      0.049
+2 Nov P 100 s     1290.9.. 1590.9   3  1290.9.. 1590.9    37.37  0.764     8.8    6.56  -195..134     0.155
+2 Nov PI 100 s    2125.9.. 2625.9   5  2325.9.. 2625.9    39.94  0.868     9.9    6.63  -217..156     0.179
+16 Nov PI 200 s    442.7.. 1642.7   6  1042.7.. 1642.7    39.95  0.939    11.7    4.07  -106..120     0.329
+4 Nov PI 300 s     887.2.. 2687.2   6  1787.2.. 2687.2    39.94  0.970    12.0    2.81   -95..88      0.403
+
+Fig 2: theory at 100, 200, 300, 400, 500 s (mm): 1/q, 1/q', 1/m
+  100 s: 53.5, 55.0, 229
+  200 s: 74.6, 79.0, 229
+  300 s: 90.1, 98.1, 229
+  400 s: 102.6, 114.8, 229
+  500 s: 113.2, 130.2, 229
+
+Fig 3: one window per production period; prediction from the chosen pair (finite insulated tip)
+window         B5/B1 meas   pred lag T5 meas (rad)   pred
+16 Nov 100 s        0.146  0.150             1.856  1.846
+16 Nov 200 s        0.256  0.256             1.304  1.279
+4 Nov 300 s         0.321  0.318             1.043  1.028
+18 Nov 400 s        0.359  0.360             0.902  0.889
+16 Nov 480 s        0.382  0.387             0.824  0.817
+
+Fig 4: 300 s, amplitude B (C) and lag behind the setpoint (s); theory driven by measured T1
+sensor x (mm) | meas B    lag | theory B    lag |  sim B    lag
+    T1    0.0 |   6.46   38.4 |     6.46   38.4 |  14.05    8.1
+    T2   25.4 |   5.03   49.8 |     4.87   50.7 |  10.22   22.4
+    T3   50.8 |   3.72   63.0 |     3.67   62.9 |   7.43   36.6
+    T4   76.2 |   2.78   75.3 |     2.75   75.1 |   5.39   50.8
+    T5  101.6 |   2.08   88.4 |     2.06   87.5 |   3.89   64.9

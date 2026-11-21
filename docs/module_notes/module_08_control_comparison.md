@@ -40,8 +40,17 @@ falls from 83° to 40° as the period grows, for the same reason. The mean rose
 about 4.5 °C above room although the PWM averaged zero, and the residual (mostly
 a second harmonic) grows with the period: heating is stronger than cooling
 (fitted χh 0.417, χc 0.149 °C per count), so the |sin| part of the forcing
-adds a mean and even harmonics. The course one-lump simulator table (6 runs) is
-being filled separately, in `data/module_08/simulator/`.
+adds a mean and even harmonics.
+
+Course one-lump simulator (room 22 °C, τ_th 80 s, χh 0.46, ub 50; section A of
+`data/module_08/simulator/README.md`): with χc = 0.23 the mean rises 3.66 °C
+and the residual is 0.24, 0.47 and 0.70 °C at 100, 200 and 300 s; with χc = χh
+= 0.46 the mean shift and residual vanish (0.000 to 0.005 °C) and the amplitude
+is the boxed χ ub/√(1 + (ωτ)²) (4.49, 8.50, 11.79 °C). So the mean shift and
+the second harmonic come from χh ≠ χc, and the period dependence of amplitude
+and lag from the plate's time constant. With Sammy's fitted χh, χc and τ the
+simulator gives 3.41 °C and 76° at 100 s against the measured 3.81 °C and 83°
+(section C).
 
 ## S18.5 and S18.6 feedforward at 100 s (2 Nov)
 
@@ -75,22 +84,39 @@ amplitude ratio 0.9 to 1.1, lag behind the setpoint < 15°.
 | Period (s) | Trial | Kp | Ki | Interval (s) | Mean TEC (°C) | Amplitude ratio | Phase lag (°) | RMS error (°C) | PWM saturation | Run and notes |
 |---|---|---|---|---|---|---|---|---|---|---|
 | 100 | P only | 12 | 0 | 0.54 | 37.37 | 0.764 | 31.7 | 6.56 | 14 records at −255 at 1080 to 1087 s, just after the switch from OL; none in the window | 2 Nov `094506`, 1290.9 to 1590.9 s (3 cycles). Fails mean and amplitude. |
-| 100 | Initial PI | 12 (same) | 0.2 | 0.54 | 39.94 | 0.868 | 35.7 | 6.63 | none (−217 to 156) | 2 Nov `094506`, 2125.9 to 2625.9 s (5 cycles). Selected. Meets mean only. |
-| 100 | PI tuning trial | | | | | | | | | Not run. One gain pair was used in every run. |
+| 100 | Initial PI | 12 (same) | 0.2 | 0.54 | 39.94 | 0.868 | 35.7 | 6.63 | none (−217 to 156) | 2 Nov `094506`, 2125.9 to 2625.9 s (5 cycles). Selected (kept after the trials). Meets mean only. |
+| 100 | PI tuning trial 1 | 20 | 0.2 | 0.54 | 40.07 | 0.927 | 24.9 | 4.76 | 12 of 919 records at ±255 in the window, 13 more at the start of the step | 18 Nov Sammy `122006` (phase 1), cycles 3 to 7, 626.6 to 1126.6 s. Meets mean and amplitude; misses lag. Best tracking at 100 s, but touches the clamp. |
+| 100 | PI tuning trial 2 | 12 | 0.5 | 0.54 | 40.95 | 1.029 | 39.3 | 7.79 | 13 of 917 records at ±255 in the window | 18 Nov Sammy `122006` (phase 2), cycles 3 to 7, 1633.2 to 2133.2 s. Meets mean (just) and amplitude; lag worse. |
 | 100 | PI repeat | 12 | 0.2 | 0.54 | 39.94 | 0.862 | 35.6 | 6.60 | none (−225 to 152) | 10 Nov Sammy, 6309.8 to 6609.8 s (3 cycles). Same as 2 Nov. |
+| 100 | PI repeat | 12 | 0.2 | 0.54 | 39.89 | 0.853 | 37.5 | 6.92 | none (−221 to 164) | 16 Nov Sammy `090538`, 1192.7 to 1792.7 s (6 cycles). Same as 2 Nov. |
 | 180 | PI, same gains | 12 | 0.2 | 0.54 | 39.95 | 0.928 | 22.2 | 4.28 | none | 4 Nov `092527`, 3437 to 4337 s. Fails lag. |
-| 200 | PI with the 100 s gains | | | | | | | | | Pending (16 Nov run). |
+| 200 | PI with the 100 s gains | 12 | 0.2 | 0.54 | 39.95 | 0.939 | 21.1 | 4.07 | none (−106 to 120) | 16 Nov Sammy `111935`, 442.7 to 1642.7 s (6 cycles). Meets mean and amplitude; misses lag by 6°. Not retuned. |
 | 240 | PI, same gains | 12 | 0.2 | 0.54 | 39.94 | 0.954 | 17.4 | 3.38 | none | 4 Nov `092527`, 1877 to 3077 s. Fails lag by 2°. |
 | 240 | PI repeat | 12 | 0.2 | 0.54 | 39.94 | 0.957 | 17.2 | 3.34 | none | 10 Nov Sammy, 4469.4 to 5909.4 s. |
 | 300 | PI with the selected gains | 12 | 0.2 | 0.54 | 39.94 | 0.970 | 14.4 | 2.81 | none | 4 Nov `110306`, 887.2 to 2687.2 s (6 cycles). Meets all three. No retuning needed. |
+| 400 | PI, same gains | 12 | 0.2 | 0.54 | 39.94 | 0.988 | 11.5 | 2.26 | none | 18 Nov Sammy `104629`, 2326.4 to 4326.4 s (5 cycles). Meets all three. (17 Nov repeat, cross-check: 0.985, 11.3°.) |
 | 480 | PI, same gains | 12 | 0.2 | 0.54 | 39.95 | 0.991 | 9.1 | 1.79 | none | 2 Nov `094506`, 3107.2 to 5507.2 s. Meets all three. |
 | 480 | PI repeat | 12 | 0.2 | 0.54 | 39.92 | 0.992 | 9.0 | 1.78 | none | 10 Nov Sammy, 2788.9 to 4228.9 s. |
 | 480 | PI repeat | 12 | 0.2 | 0.54 | 39.94 | 0.992 | 9.3 | 1.82 | none | 11 Nov `094735`, 1133.8 to 4013.8 s. |
+| 480 | PI repeat | 12 | 0.2 | 0.54 | 39.94 | 0.992 | 9.5 | 1.88 | none | 16 Nov Sammy `090538`, 2273.1 to 5633.1 s (7 cycles). |
 
-The TEC lag in seconds is nearly the same at every period (9.9 s at 100 s,
-11 to 12.4 s at 180 to 480 s), so in degrees it shrinks as the period grows.
-That is why the same gains pass at 300 and 480 s and fail the lag tolerance at
-100 to 240 s.
+The TEC lag in seconds is nearly the same at every period (about 10 s at
+100 s, 11 to 13 s at 180 to 480 s), so in degrees it shrinks as the period
+grows. That is why the same gains pass at 300, 400 and 480 s and fail the lag
+tolerance at 100 to 240 s.
+
+Gains. Kp 12, Ki 0.2 were set from the Module 6 plate model before S18 and used
+for every rod run at every period. The two 18 Nov trials at 100 s test the
+page's tuning step: raising Kp to 20 brings the amplitude into tolerance (0.93)
+and cuts the lag from 36° to 25° and the RMS error from 6.6 to 4.8 °C, but the
+command now reaches the ±255 clamp for about 1 % of the records each cycle;
+raising Ki to 0.5 instead overshoots the amplitude (1.03), leaves a +0.95 °C
+mean error and makes the lag worse (39°). Kp 20, Ki 0.2 is the better tracker
+at 100 s by our tolerances, but it still misses the lag tolerance and touches
+the clamp, so the selected pair stays Kp 12, Ki 0.2 at every period (the one
+all rod runs used). No further retuning was done. At 200 and 300 s the 100 s
+gains were kept: 200 s misses the lag tolerance, 300 s meets all three. The rod runs keep Kp 12, Ki 0.2 throughout; the Angstrom fits use the
+measured T1, so the gains change the size of the T1 swing but not q and q′.
 
 ## S18.8 comparison at 100 s
 
@@ -99,7 +125,7 @@ Waveform shape, raw PWM:
 | 100 s waveform-shape trial | Run | Fundamental amplitude (°C) | Residual amplitude (°C) |
 |---|---|---|---|
 | Zero-centred PWM (S18.3) | `sammy_angstrom_live_20261111_122227`, 461.7 to 761.7 s | 3.81 | 0.43 |
-| Positive-only PWM (S18.4) | pending (16 Nov run) | | |
+| Positive-only PWM (S18.4), ua 38, ub 36 | Sammy 16 Nov `111935` (phase 2), 1748.4 to 2548.4 s (cycles 2 to 9) | 3.99 | 0.24 |
 
 Tracking, same requested setpoint (40 ± 16 °C, 100 s):
 
@@ -110,14 +136,32 @@ Tracking, same requested setpoint (40 ± 16 °C, 100 s):
 | Selected PI (S18.7) | 2 Nov `094506`, 2125.9 to 2625.9 s | −0.06 | 0.868 | 35.7 | 6.63 |
 
 Residual amplitudes of the TEC in the tracking trials: 0.14 °C (feedforward),
-0.18 °C (P), 0.27 °C (PI). At 200 and 300 s see the trial log above.
+0.18 °C (P), 0.27 °C (PI). At 200, 300 and 400 s see the trial log above.
 
-**Did sinusoidal PWM produce a sinusoidal TEC temperature?** Nearly, but not
-cleanly. With PWM swinging through zero the fundamental at 100 s is 3.81 °C and
-the residual 0.43 °C, 11 % of it, mostly a second harmonic, and the mean sits
-4.4 °C above room. Both come from the unequal heating and cooling responses.
-The positive-only trial, which stays on the heating branch, is still to be run;
-the one-lump model predicts the second harmonic disappears there.
+Course six-sensor simulator, same comparison at 100 s with our gains converted
+to its units (section D of `data/module_08/simulator/README.md`; its PID acts
+on the rod-base sensor and has no cooling multiplier): P only 0.74 amplitude
+ratio, −3.48 °C mean error, 16° lag; PI 0.79, 0.00 °C, 19°; PI with Kp doubled
+0.88, 0.00 °C, 10°. Like the bench, integral action removes the mean error but
+not the amplitude and lag shortfall, and more Kp is what helps.
+
+Course one-lump simulator, same drives with Sammy's fitted χh, χc and τ
+(section B of `data/module_08/simulator/README.md`): zero-centred 3.41 °C
+fundamental, 0.35 °C residual; positive-only 3.61 °C fundamental, 0.002 °C
+residual.
+
+**Did sinusoidal PWM produce a sinusoidal TEC temperature?** Not with PWM
+swinging through zero: at 100 s the fundamental is 3.81 °C, the residual 0.43 °C
+(11 % of it), mostly a second harmonic (B2/B1 0.10), and the mean sits 4.4 °C
+above room. Both come from the unequal heating and cooling responses. Staying
+on the heating branch fixes the shape: the positive-only trial (PWM 2 to 74
+counts) has B2/B1 = 0.002 and a residual of 0.24 °C, 6 % of its 3.99 °C
+fundamental; that residual is the thermistor noise and a slow drift, not a
+harmonic (the second harmonic is 0.009 °C). The simulator agrees: the residual
+drops from 0.35 to 0.002 °C when the PWM stops changing sign. The measured
+fundamental is 11 % above the simulator's (3.99 against 3.61 °C) and the mean
+39.38 °C against 40.31 °C predicted, so the one-lump χh fitted to the
+zero-centred run is a little off on the heating branch alone.
 
 **How closely did the TEC follow the request?** Feedforward got the mean right
 (−0.98 °C) but only 24 % of the amplitude and 81° of lag: the plate's ~64 s
@@ -126,9 +170,10 @@ for it. P-only raised the amplitude to 76 % and cut the lag to 32°, but left a
 2.6 °C droop: holding the mean needs about 35 counts, and P only delivers that
 with an error of 35/12 ≈ 2.9 °C. PI's integral removed the droop (−0.06 °C) and
 raised the amplitude to 87 %, with 36° of lag at 100 s. At 100 s PI still misses
-our amplitude and lag tolerances. We did not retune: the cooling command already
-reached −217 of −255 counts (negative commands are multiplied by r = 2.771), so
-more gain would hit the clamp. With the same gains PI meets all three
-tolerances at 300 and 480 s. For the Angstrom analysis the boundary is the
+our amplitude and lag tolerances. The cooling command already reached −217 of
+−255 counts (negative commands are multiplied by r = 2.771), so more gain hits
+the clamp: the 18 Nov trial with Kp 20 met the amplitude tolerance (0.93) and
+cut the lag to 25°, at the cost of about 1 % of records at ±255. With Kp 12,
+Ki 0.2 PI meets all three tolerances at 300, 400 and 480 s. For the Angstrom analysis the boundary is the
 measured T1, not the setpoint, so this tracking shortfall changes the size of
-the T1 swing (B_T1/Tb 0.18 at 100 s, 0.40 at 300 s) but not the fitted q and q′.
+the T1 swing (B_T1/Tb 0.18 to 0.23 at 100 s, 0.40 at 300 s) but not the fitted q and q′.

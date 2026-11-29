@@ -424,6 +424,16 @@ Its PDF, `docs/F1_Naidu_Cohen_writeup.pdf`, is built with
 `python3 python/build_final_writeup_pdf.py --commit <frozen commit>`, which
 writes that commit into the header and the footer of every page.
 
+F1 slides: `docs/F1_Naidu_Cohen_slides.pptx` and `docs/F1_Naidu_Cohen_slides.pdf`
+(11 slides, speaker notes on each), built with
+`python/f1_slides/build_slides.sh <frozen commit>`. It runs
+`node python/f1_slides/build_slides.js <frozen commit>` (needs the npm package
+pptxgenjs), which puts the commit on the title slide and in every footer, then
+exports the PDF with LibreOffice. In the sandbox it was built in, the export went
+through the pptx skill's `soffice.py` wrapper (`PPTX_SKILL_DIR`); elsewhere the
+script calls `soffice` directly. LibreOffice substitutes Caladea and Carlito for
+Cambria and Calibri, so a PDF saved from PowerPoint will look slightly different.
+
 **One command.** From the repository root of a fresh checkout:
 
 ```bash

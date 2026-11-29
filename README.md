@@ -404,17 +404,96 @@ python3 python/analysis/angstrom_noT2_check.py
 python3 python/analysis/angstrom_tracking.py
 ```
 
-Part II (k and h; draft packet in
-[`docs/assessments/final_thermal_transport_analysis.md`](docs/assessments/final_thermal_transport_analysis.md),
-exact commands in its section 10):
+Part II (k and h; final write-up in
+[`docs/assessments/final_thermal_transport_analysis.md`](docs/assessments/final_thermal_transport_analysis.md)):
 
 ```bash
 # 6. parameter table, k = kappa rho c, h = nu rho c A/P (same window weights as step 4,
-#    Monte Carlo for the common position, L and D systematic)
+#    Monte Carlo for the common position, L and D systematic; rho and c errors in quadrature)
 python3 python/analysis/part2_parameters.py --draws 2000 --seed 1
 # 7. rod model driven by the measured T1, against T2..T5 (no fitting)
 python3 python/analysis/angstrom_model_compare.py <run.csv> --room <T> --window <P>:<t0>:<t1> [--mask <mask.csv>]
 ```
+
+---
+
+## C6: reproducing the final thermal-transport analysis
+
+Final write-up: [`docs/assessments/final_thermal_transport_analysis.md`](docs/assessments/final_thermal_transport_analysis.md).
+Its PDF, `docs/F1_Naidu_Cohen_writeup.pdf`, is built with
+`python3 python/build_final_writeup_pdf.py --commit <frozen commit>`, which
+writes that commit into the header and the footer of every page.
+
+**One command.** From the repository root of a fresh checkout:
+
+```bash
+python3 python/analysis/reproduce_c6.py
+```
+
+It reruns the whole Module 8 analysis from the raw run files, in order: the 14
+per-window sine fits (calibration offsets and mask files applied in memory),
+the 9 finite-rod fits, the 3 mean profiles, `part2_parameters.py` (2000 Monte
+Carlo draws, seed 1, and the measurement-weighting check),
+`characteristic_lengths.py`, the 8 model comparisons, the Stage 6 scripts, the
+no-T2 check, the tracking tables and the A5 figures. It prints κ, ν, k, h and
+the per-period table, lists the figures it wrote, and ends with the files that
+differ from the committed version. On a fresh clone that list is empty; the run
+takes about 2 minutes.
+
+**Dependencies.** Python 3 with numpy, scipy and matplotlib (tested with Python
+3.10.12, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9). reportlab is needed
+only to build the PDF; pyserial, PySide6 and pyqtgraph only for the live GUI.
+`pip install -r requirements.txt` installs all of them.
+
+**Hardware assumptions** (needed only to record new data, not to reproduce the
+analysis): Arduino Uno running
+[`arduino/module_08/angstrom_tec`](arduino/module_08/angstrom_tec/angstrom_tec.ino)
+at 9600 baud; BTS7960 H-bridge with pin 9 to `RPWM`, pin 10 to `LPWM`, both
+enables at 5 V, powered from the separate 12 V supply; TEC with a
+liquid-cooled hot side under the rod base; 100 kΩ NTC thermistors (B = 4540 K)
+as the lower leg of 100 kΩ dividers from 5 V, TEC thermistor on `A0` and rod
+T1 to T5 on `A1` to `A5`; 6061-T6 rod standing vertically, D = 12.757 mm,
+sensors 0, 25.4, 50.8, 76.2 and 101.6 mm from the first hole
+([`sensor_map.csv`](data/module_08/sensor_map.csv),
+[`rod_geometry.csv`](data/module_08/rod_geometry.csv)).
+
+**Data format.** `python/angstrom_gui.py` saves every valid record unchanged to
+`data/module_08/angstrom_live_YYYYMMDD_HHMMSS.csv` (Sammy's runs:
+`data/module_08_sammy/sammy_angstrom_live_*.csv`), one record every 500 ms,
+18 fields:
+
+| Field | Meaning |
+|---|---|
+| `time_ms` | Arduino `millis()`, ms |
+| `run_state` | 0 idle, 1 running, 2 running a schedule, 9 safety latched |
+| `control_mode` | `OL`, `P` or `PI` |
+| `step` | schedule step (0 outside a schedule) |
+| `Ta_C`, `Tb_C`, `period_s` | setpoint mean and amplitude (°C), period (s) |
+| `setpoint_C` | requested setpoint, °C (`nan` while idle) |
+| `feedforward_pwm` | open-loop command (`nan` in P and PI) |
+| `TEC_C`, `T1_C` to `T5_C` | thermistor temperatures, °C, raw (no calibration offsets) |
+| `controller_pwm` | P or PI command before the cooling multiplier and the clamp (`nan` in OL) |
+| `heating_to_cooling_ratio` | cooling multiplier r |
+| `signed_pwm` | applied PWM, −255 to 255, + heats, − cools |
+
+Each run also has `_events.txt` (every `#` line and command, with wall-clock
+time), `_notes.csv` and `_meta.json`. Raw files are never edited: calibration
+offsets (`data/module_08/calibration_rod_run_20261026_112627.csv`) and masks
+(`*_mask.csv`) are applied in memory by the analysis.
+`python3 python/angstrom_gui.py --check-file <run.csv>` reports valid,
+malformed, duplicated and missing records for a saved file.
+
+**Authoritative outputs.** `data/module_08/part2_parameters.txt` (κ, ν, k, h,
+per window and combined, validity checks, convection estimate),
+`data/module_08/part2_parameter_table.md`, `data/module_08/characteristic_lengths.txt`,
+`data/module_08/model_compare_*.txt`, `data/module_08/angstrom_fit_*.txt` and
+`angstrom_finite_*.txt`, and the figures in `docs/figures/module_08/`. The
+retained windows and room temperatures are listed in
+`python/analysis/angstrom_windows.py`.
+
+**Sammy's scripts** (`python/analysis/sammy_*.py`) are an independent
+cross-check of the Module 7 fin analysis. They are not part of this pipeline
+and none of the reported numbers come from them.
 
 ---
 

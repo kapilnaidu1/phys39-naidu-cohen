@@ -1,117 +1,126 @@
-# Final thermal-transport analysis (DRAFT)
+# Thermal conductivity and side heat loss of a 6061-T6 rod by the Angstrom method
 
-**DRAFT, started 11 November 2026 (S23 work), parameters made consistent with
-the Part I analysis on 16 November and updated with the 16 to 18 November runs
-on 21 November. Not frozen. ρ and c are cited (ASM/MatWeb
-6061-T6 typical values, no uncertainty given).**
+Kapil Naidu and Samuel Cohen, Phys 39 (Fall 2026), Module 8 Part II: final thermal-transport analysis
+Repository: https://github.com/kapilnaidu1/phys39-naidu-cohen
+Frozen commit: FROZEN_COMMIT
+Reproduce every number and figure: `python3 python/analysis/reproduce_c6.py` (from the repository root, about 2 minutes)
 
-Naidu / Cohen, Phys 39, Module 8 Part II. Repository commit: to be filled in
-when frozen.
+## Summary
+
+We drove the base of a vertical 6061-T6 rod with a sinusoidal temperature (periods 100 to 480 s) and recorded five thermistors along it. From the amplitude decay q and phase slope q′ of 13 settled windows on six days:
+
+| Quantity | Result | Uncertainty (total) | Unit |
+|---|---|---|---|
+| Thermal diffusivity κ = ω/(2qq′) | 9.26 × 10⁻⁵ | 0.15 (0.05 stat, 0.14 common position, L and D) | m²/s |
+| Side-loss rate ν = κ(q² − q′²) | 1.76 × 10⁻³ | 0.12 | 1/s |
+| Conductivity k = κρc | 224 | 4 (fit and geometry 3.6, ρ and c 2.5) | W/(m K) |
+| Heat-transfer coefficient h = νρcA/P | 13.6 | 0.9 (fit and geometry 0.92, ρ and c 0.15) | W/(m² K) |
+
+- The values agree across periods and days (χ² 7.5 for κ and 7.2 for ν, 12 degrees of freedom).
+- The rod equation with this one κ, ν pair, driven by the measured base temperature T1 and with nothing fitted, reproduces the oscillation at T3 to T5 within 3 % in amplitude and 0.07 rad in phase in all 13 windows.
+- k is 34 % above the handbook value for 6061-T6 (167 W/(m K)), 13σ away. We have not found the cause. It is the main limit on the k result.
+- h is 1.8 to 2.3 times the still-air estimate for natural convection plus radiation from a vertical rod (6.0 to 7.6 W/(m² K)). The radiator fans on the bench are the likely reason.
 
 ## 1. Question
 
-What are the thermal conductivity k of the 6061-T6 rod and the side
-heat-transfer coefficient h to the room air, and does the one-dimensional
-heat equation with those values reproduce the measured T(x, t)?
+What are the thermal conductivity k of the rod and the side heat-transfer coefficient h to the room air, and does the one-dimensional heat equation with those values reproduce the measured T(x, t)?
 
-## 2. Apparatus
+## 2. Apparatus: making a measured boundary condition
 
-A TEC under PI control (Arduino Uno, H-bridge, cooling commands multiplied by
-r = 2.771 from the Module 4 susceptibilities) drives the TEC plate as
-40 ± 16 °C sinusoids with periods 100 to 480 s (480 s stands in for the
-page's 500 s). The rod (D = 12.757 mm,
-L = 281.9 mm from the first hole to the tip) carries thermistors T1 to T5 at
-0, 25.4, 50.8, 76.2 and 101.6 mm. T1, in the first hole, is the measured
-boundary at x = 0. The Python GUI records all six thermistors every 0.5 s
-(raw files in `data/module_08/` and `data/module_08_sammy/`).
+- **Rod.** 6061-T6 aluminium, vertical, D = 12.757 ± 0.006 mm (calipers, three readings), overall length 304.8 mm. The analysis length L = 281.9 ± 1.3 mm runs from the first sensor hole to the top. Thermistors T1 to T5 sit in holes at x = 0, 25.4, 50.8, 76.2 and 101.6 mm (±1 mm for T2 to T5; T1 defines x = 0).
+- **Thermistors.** 100 kΩ NTC (TDK B57861S0104F040V24, B = 4540 K), each the lower leg of a divider with a 100 kΩ resistor from 5 V. The sketch averages 500 ADC readings per rod channel (1000 for the TEC thermistor), converts to resistance and then to temperature with the beta equation. A common-bath run (26 Oct) gave offsets of −0.22 to +0.13 °C, subtracted in the analysis; the raw files are never changed.
+- **TEC and H-bridge.** The bottom of the rod is in thermal contact with the TEC plate, whose other side is liquid-cooled (radiator with two fans). The Arduino sends PWM on pin 9 or pin 10 to the RPWM or LPWM input of a BTS7960 H-bridge; which pin carries the PWM sets the current direction (heat or cool), and the other is held LOW.
+- **PI control on the Arduino.** The sketch computes the setpoint 40 + 16 sin(2πt/τ) °C and the command u = Kp e + Ki ∫e dt on the TEC thermistor, with Kp = 12 PWM counts/°C and Ki = 0.2 counts/(°C s). Cooling commands are multiplied by r = 2.771, the ratio of the measured heating and cooling susceptibilities from Module 4, then the command is clamped to ±255. The integral stops growing while the output is saturated and the error would push it further (conditional integration). Safety latches stop the output at 56 °C on T1 or 65 °C on the TEC.
+- **Python GUI.** `python/angstrom_gui.py` sends settings and schedules, plots all six temperatures live, and saves every valid 18-field record (one every 500 ms) unchanged, with an events file, a notes file and a metadata file.
+
+The setpoint and the TEC temperature are not the boundary condition. The boundary condition is the measured T1(t) at x = 0, below the TEC plate. Everything in the analysis is referenced to T1, so imperfect tracking of the setpoint does not bias κ or ν.
+
+![Boundary control](../figures/module_08/a5_naidu_fig1_control.png)
+
+**Figure 1.** Requested setpoint, measured TEC and T1 over three settled cycles, with the applied PWM. Feedforward alone (2 Nov, 100 s) reaches only 0.24 of the requested amplitude; P alone (Kp 12) reaches 0.76 with a −2.63 °C mean error; PI (Kp 12, Ki 0.2) removes the mean error and reaches 0.87, 0.94 and 0.97 of the amplitude at 100, 200 and 300 s. Under PI, T1 swings 0.18, 0.33 and 0.40 of the requested amplitude at those periods. Runs and windows: 2 Nov 778.9 to 1078.9 s, 1290.9 to 1590.9 s, 2325.9 to 2625.9 s; 16 Nov 1042.7 to 1642.7 s; 4 Nov 1787.2 to 2687.2 s (`data/module_08/a5_naidu_figures.txt`).
 
 ## 3. Model
 
-Energy balance on a slice plus Fourier's law and Newton cooling:
+Energy balance on a slice of length dx: the change in stored energy equals the net conducted heat (Fourier's law, q = −k ∂T/∂x) minus the heat lost from the side (Newton cooling, h P dx θ). With θ = T − T∞:
 
-∂θ/∂t = κ ∂²θ/∂x² − νθ, θ = T − T∞, κ = k/(ρc), ν = hP/(ρcA).
+ρcA ∂θ/∂t = kA ∂²θ/∂x² − hPθ, so ∂θ/∂t = κ ∂²θ/∂x² − νθ, with κ = k/(ρc) and ν = hP/(ρcA).
 
-For a periodic base θ(0, t) = B₀ cos ωt, a settled solution on a semi-infinite
-rod is B₀ e^(−qx) cos(ωt − q′x), with q² − q′² = ν/κ and 2qq′ = ω/κ. So
+For a periodic base, θ(0, t) = B₀ cos ωt, try θ = Re[B₀ e^(−sx) e^(iωt)]. Substituting gives iω = κs² − ν, so s² = (ν + iω)/κ. Writing s = q + iq′:
 
-κ = ω/(2qq′), ν = κ(q² − q′²), k = κρc, h = νρcA/P = νρcR/2.
+q² − q′² = ν/κ and 2qq′ = ω/κ, so κ = ω/(2qq′) and ν = κ(q² − q′²).
 
-Units: ω/(qq′) is s⁻¹/m⁻² = m²/s; κρc is m²/s · kg/m³ · J/(kg K) = W/(m K);
-νρcR is s⁻¹ · kg/m³ · J/(kg K) · m = W/(m² K).
+On a semi-infinite rod the amplitude falls as e^(−qx) and the phase lags by q′x. Then k = κρc and h = νρcA/P = νρcR/2.
 
-The primary fits use the finite rod with an insulated tip,
-θ ∝ cosh(s(L − x))/cosh(sL), s = q + iq′, fitted jointly to ln B and the
-unwrapped phase of T1 to T5.
+Units: ω/(qq′) is s⁻¹/m⁻² = m²/s. ν = κ(q² − q′²) is m²/s · m⁻² = s⁻¹. κρc is m²/s · kg/m³ · J/(kg K) = W/(m K). νρcR is s⁻¹ · kg/m³ · J/(kg K) · m = W/(m² K).
 
-## 4. Data and retained windows
+The rod is not long enough to be semi-infinite at long periods (section 9), so the primary fit uses a finite rod with an insulated top, θ(x)/θ(0) = cosh(s(L − x))/cosh(sL), fitted jointly to ln B and to the unwrapped phase of T1 to T5.
 
-Per-sensor sine fits (`angstrom_fit.py`) over settled cycles. Settled means
-every sensor's amplitude is within 3 % and phase within 0.05 rad of the
-previous cycle, with no trend. Calibration offsets are applied in memory, and so
-are Sammy's T5 mask (10 Nov) and our T3 burst mask (18 Nov); raw files are
-untouched. The window list is `python/analysis/angstrom_windows.py`.
+## 4. Data and settled windows
 
-| Window | Run file | Cycles kept | Room T (°C) |
+Each window is a settled stretch of one PI run. Settled means every sensor's amplitude stays within 3 % and its phase within 0.05 rad of the previous cycle, with no steady trend; we keep at least 5 such cycles where the run allows. The window list is `python/analysis/angstrom_windows.py`.
+
+| Window | Run file | Cycles kept | Room T∞ (°C) |
 |---|---|---|---|
 | 2 Nov 100 s | `angstrom_live_20261102_094506` | 5 | 22.53 |
 | 2 Nov 480 s | same | 5 | 22.53 |
 | 4 Nov 180 s | `angstrom_live_20261104_092527` | 5 | 27.10 |
 | 4 Nov 240 s | same | 5 | 27.10 |
 | 4 Nov 300 s | `angstrom_live_20261104_110306` | 6 | 27.10 |
-| 10 Nov 480 s | `sammy_angstrom_live_20261110_164057` | 3 (below the minimum) | 24.28 |
+| 10 Nov 100 s | `sammy_angstrom_live_20261110_164057` | 3 (below the minimum, flagged) | 24.28 |
 | 10 Nov 240 s | same | 6 | 24.28 |
-| 10 Nov 100 s | same | 3 (below the minimum) | 24.28 |
+| 10 Nov 480 s | same | 3 (below the minimum, flagged) | 24.28 |
 | 11 Nov 480 s | `angstrom_live_20261111_094735` | 6 | 24.37 |
 | 16 Nov 100 s | `sammy_angstrom_live_20261116_090538` | 6 (cycles 7 to 12) | 22.24 |
 | 16 Nov 480 s | same | 7 (cycles 2 to 8) | 22.24 |
-| 16 Nov 200 s | `sammy_angstrom_live_20261116_111935` | 6 (cycles 2 to 7) | 22.77 (idle mean, no baseline note) |
-| 18 Nov 400 s | `sammy_angstrom_live_20261118_104629` | 5 (cycles 4 to 8, T3 burst masked) | 22.70 (09:30 baseline of the same room; see below) |
+| 16 Nov 200 s | `sammy_angstrom_live_20261116_111935` | 6 (cycles 2 to 7) | 22.77 |
+| 18 Nov 400 s | `sammy_angstrom_live_20261118_104629` | 5 (cycles 4 to 8, T3 burst masked) | 22.70 |
 
-The two 3-cycle windows are kept but flagged; dropping them leaves κ at 9.26
-(section 6). Two judgement calls:
+Raw files are in `data/module_08/` and `data/module_08_sammy/`. Bad stretches are masked in memory by mask files: on 10 Nov, lead handling before the run (T3 to T5) and two stretches where T5 read 1 to 4 °C above the T3/T4 prediction; on 18 Nov, a 22 s burst on T3. The 480 s runs stand in for the page's 500 s period.
 
-- **18 Nov 400 s.** T5 steps −3.9 % and +3.1 % between cycles 5, 6 and 7
-  (about 0.09 °C), so strictly only cycles 2 to 5 pass the 3 % rule; the last
-  five cycles are kept with the T3 burst masked. The other 5-cycle windows give
-  κ 9.45 ± 0.23 (cycles 2 to 6) and 9.42 ± 0.24 (3 to 7) against 9.29 ± 0.25
-  (4 to 8). The run's baseline note says 24.9 °C, but the rod was still cooling
-  from that morning's aborted attempts (0.06 to 0.27 °C/min), so the 09:30
-  baseline of the same room, 22.70 °C, is used as T∞. It only matters for the
-  mean profile (m 3.91 with 22.70, 4.53 with 24.9).
-- **16 Nov 100 s.** Settings were re-sent at 1032 s, disturbing cycles 5 and 6.
-  From cycle 8 to 9 T5's amplitude rose 3.4 % (0.018 °C at 0.53 °C); strictly
-  cycles 9 to 12 (4) pass.
+Judgement calls:
 
-A 17 Nov 400 s run (cycles 3 to 7, κ 9.05 ± 0.17) is kept as a cross-check
-only: cycle 6 drops 3 to 4 % on T2 to T4.
+- **18 Nov 400 s.** T5 steps −3.9 % and +3.1 % between cycles 5, 6 and 7 (about 0.09 °C), so strictly only cycles 2 to 5 pass. The other 5-cycle choices give κ = 9.45 ± 0.23 (cycles 2 to 6) and 9.42 ± 0.24 (3 to 7) against 9.29 ± 0.25 (4 to 8, used), all within one error bar. The run's note says 24.9 °C room, but the rod was still cooling from that morning's aborted attempts (0.06 to 0.27 °C/min), so the 09:30 baseline of the same room, 22.70 °C, is used. T∞ matters only for the mean profile (m = 3.91 1/m with 22.70 °C, 4.53 with 24.9 °C).
+- **16 Nov 100 s.** Settings were re-sent at 1032 s, disturbing cycles 5 and 6. From cycle 8 to 9 T5's amplitude rose 3.4 % (0.018 °C on 0.53 °C); strictly cycles 9 to 12 pass.
+- **17 Nov 400 s** is kept as a cross-check only (κ = 9.05 ± 0.17): cycle 6 drops 3 to 4 % on T2 to T4.
 
-## 5. Parameter table
+## 5. From temperatures to q and q′
 
-Generated by `python/analysis/part2_parameters.py`
-(`data/module_08/part2_parameter_table.md`, `part2_parameters.csv`, `.txt`).
+- **Per-sensor fit.** `angstrom_fit.py` fits T = a + B cos(ωt + φ) (plus a linear drift and the 2nd and 3rd harmonics) to each channel over the whole window. Errors come from the cycle-to-cycle scatter of B and φ.
+- **Phase convention.** Lag of sensor i behind T1 is φ₁ − φᵢ. It is unwrapped from T1 outward by adding 2π whenever it would jump. Example, 4 Nov 300 s: φ(T1) = −2.103 rad and φ(T5) = +3.138 rad; the raw difference, about −5.24 rad, becomes 1.043 rad after adding 2π, which continues the steady increase from T4 (0.771 rad). The largest lag in any window is 1.86 rad (T5 at 100 s), well under 2π, so there is no ambiguity.
+- **Spatial fit.** ln(Bᵢ/B₁) and the lag are fitted jointly by the finite-rod form with s = q + iq′ (`angstrom_finite_fit.py`, the same code inside `part2_parameters.py`). Each point carries its cycle-to-cycle error plus the 1 mm position error of T2 to T5 in quadrature. Parameter errors are scaled up by √(χ²/dof) when that exceeds 1.
 
-**Uncertainty method.** The same weighting as the Part I analysis
-(`characteristic_lengths.py`), so both quote one κ, ν pair.
+![Spatial fits](../figures/module_08/a5_naidu_fig3_spatial.png)
 
-- **Window values and statistical errors.** Each window is fitted with the
-  finite insulated-tip rod (as in `angstrom_finite_fit.py`). Every point carries
-  its cycle-to-cycle error plus the 1 mm position error of T2 to T5 in
-  quadrature; parameter errors are scaled by √(χ²/dof) when that exceeds 1
-  (χ² 9.6 to 32.9 for 6 dof).
-- **Common systematic (Monte Carlo, 2000 draws).** Each draw shifts T2 to T5
-  by an independent 1 mm (sd), L by 1.3 mm and D by 0.006 mm, the same shift for
-  all 13 windows (same holes and map on every day), refits every window and
-  repeats the weighted mean. Its spread is the systematic.
-- **Combining.** Weighted mean with the statistical errors; total error =
-  statistical and systematic in quadrature.
-- **Method check.** Weighting the points by cycle-to-cycle errors only
-  (`--weighting measurement`, `part2_parameters_measurement.txt`) gives
-  κ = 9.17 and ν = 1.90, 0.9 % lower in κ; with those weights χ² per window is
-  in the tens to hundreds for 6 dof, so the scatter is not cycle noise.
+**Figure 2.** Left and centre: ln(B/B₁) and the unwrapped phase lag behind T1 against position, one window per period (16 Nov 100, 200 and 480 s; 4 Nov 300 s; 18 Nov 400 s). Lines are the finite-rod prediction from the single κ, ν pair, not separate fits. Right: κ from each of the 13 windows against period, with the combined value (band: total and statistical error). The cross is the 17 Nov cross-check.
+
+| Window | Cycles | q (1/m) | q′ (1/m) | κ (10⁻⁵ m²/s), stat / total | ν (10⁻³ 1/s) | k (W/(m K)) | h (W/(m² K)) | χ²/dof |
+|---|---|---|---|---|---|---|---|---|
+| 2 Nov 100 s | 5 | 18.55 ± 0.29 | 17.39 ± 0.31 | 9.74, 0.23 / 0.27 | 4.05 ± 1.48 | 236 | 31.2 ± 11.4 | 25.3/6 |
+| 10 Nov 100 s | 3 | 18.75 ± 0.23 | 18.06 ± 0.22 | 9.28, 0.16 / 0.21 | 2.36 ± 1.08 | 224 | 18.2 ± 8.3 | 14.3/6 |
+| 16 Nov 100 s | 6 | 18.76 ± 0.24 | 18.21 ± 0.23 | 9.20, 0.16 / 0.21 | 1.84 ± 1.11 | 222 | 14.2 ± 8.6 | 17.3/6 |
+| 4 Nov 180 s | 5 | 14.13 ± 0.23 | 13.44 ± 0.20 | 9.19, 0.20 / 0.24 | 1.73 ± 0.77 | 222 | 13.4 ± 6.0 | 11.5/6 |
+| 16 Nov 200 s | 6 | 13.34 ± 0.16 | 12.87 ± 0.15 | 9.15, 0.15 / 0.20 | 1.12 ± 0.52 | 221 | 8.6 ± 4.0 | 13.0/6 |
+| 4 Nov 240 s | 5 | 12.30 ± 0.15 | 11.37 ± 0.15 | 9.36, 0.17 / 0.22 | 2.06 ± 0.47 | 226 | 15.9 ± 3.6 | 12.2/6 |
+| 10 Nov 240 s | 6 | 12.39 ± 0.14 | 11.60 ± 0.12 | 9.10, 0.14 / 0.19 | 1.72 ± 0.41 | 220 | 13.3 ± 3.2 | 11.2/6 |
+| 4 Nov 300 s | 6 | 10.94 ± 0.12 | 10.27 ± 0.12 | 9.33, 0.15 / 0.21 | 1.32 ± 0.35 | 226 | 10.2 ± 2.7 | 11.8/6 |
+| 18 Nov 400 s | 5 | 9.70 ± 0.19 | 8.72 ± 0.16 | 9.29, 0.25 / 0.29 | 1.68 ± 0.43 | 225 | 12.9 ± 3.3 | 16.2/6 |
+| 2 Nov 480 s | 5 | 9.02 ± 0.18 | 7.72 ± 0.13 | 9.40, 0.24 / 0.29 | 2.04 ± 0.36 | 227 | 15.7 ± 2.8 | 11.1/6 |
+| 10 Nov 480 s | 3 | 9.05 ± 0.11 | 7.85 ± 0.13 | 9.22, 0.19 / 0.25 | 1.86 ± 0.27 | 223 | 14.4 ± 2.1 | 9.6/6 |
+| 11 Nov 480 s | 6 | 9.05 ± 0.26 | 7.80 ± 0.19 | 9.27, 0.35 / 0.38 | 1.96 ± 0.52 | 224 | 15.1 ± 4.0 | 32.9/6 |
+| 16 Nov 480 s | 7 | 9.02 ± 0.13 | 7.90 ± 0.11 | 9.19, 0.18 / 0.24 | 1.74 ± 0.26 | 222 | 13.4 ± 2.0 | 14.4/6 |
+
+Per-window finite-rod results (`data/module_08/part2_parameters.txt`). ν is poorly fixed at 100 to 200 s because there q ≈ q′ and ν comes from a small difference.
+
+## 6. Parameter table and uncertainty method
+
+- **Statistical error.** Each window's fit error as above; the combined value is the weighted mean over windows.
+- **Common systematic (Monte Carlo, 2000 draws, seed 1).** Each draw shifts T2 to T5 by independent 1 mm (sd) errors, L by 1.3 mm and D by 0.006 mm, the same for every window (same holes on every day), refits all 13 windows and repeats the weighted mean. The spread of the draws is the systematic. A common stretch of the spacing by a factor f scales q and q′ by 1/f, so κ ∝ f² while ν is unchanged; that is why the systematic is 0.14 on κ and essentially zero on ν.
+- **ρ and c.** Neither source gives an uncertainty, so we assign ±0.5 % to ρ (both sources give 2.70 g/cm³; covers composition and thermal expansion) and ±1 % to c (sources give 896 and 897 J/(kg K); c of aluminium rises about 0.05 %/K, and the rod runs about 8 K above 25 °C on average). These are added in quadrature to k and h after the Monte Carlo; κ and ν do not depend on them.
+- **Method check.** Weighting the points by cycle-to-cycle errors only (`--weighting measurement`) gives κ = 9.17 and ν = 1.90, 0.9 % lower in κ, inside the common systematic. With those weights χ² per window is 36 to 590 for 6 dof, so the scatter of the points is not cycle noise; the 1 mm position error accounts for it.
 
 | Quantity | Value | Uncertainty | Unit | Source |
 |---|---|---|---|---|
-| Forcing periods | 100, 180, 200, 240, 300, 400, 480 | exact (Arduino clock) | s | run files |
+| Forcing periods | 100, 180, 200, 240, 300, 400, 480 | exact (Arduino clock) | s | run files, `angstrom_tec.ino` |
 | ω = 2π/period | 0.0628, 0.0349, 0.0314, 0.0262, 0.0209, 0.0157, 0.0131 | exact | rad/s | from the period |
 | Sensor positions T1 to T5 | 0, 25.4, 50.8, 76.2, 101.6 | T1 0 (defines x = 0); T2 to T5 ±1 each | mm | tape 28 Oct, calipers 10 and 18 Nov; `sensor_map.csv` |
 | Diameter D | 12.757 | 0.006 | mm | calipers, 3 readings; `rod_geometry.csv` |
@@ -120,16 +129,19 @@ Generated by `python/analysis/part2_parameters.py`
 | Perimeter P = πD | 40.08 | 0.02 | mm | from D |
 | A/P = R/2 | 3.1892 | 0.0015 | mm | from D |
 | Analysis length L | 281.9 | 1.3 | mm | ruler; `rod_geometry.csv` |
-| q, q′ per window | see `part2_parameter_table.md` | stat | 1/m | finite-rod fits |
-| κ = ω/(2qq′), 13 windows | 9.26 × 10⁻⁵ | 0.05 stat, 0.14 common, 0.15 total (χ² 7.5/12) | m²/s | derived |
-| ν = κ(q² − q′²), 13 windows | 1.76 × 10⁻³ | 0.12 stat, 0.12 total (χ² 7.2/12) | 1/s | derived |
-| ρ (6061-T6) | 2700 | none given (typical value) | kg/m³ | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, asm.matweb.com, ma6061t6; Aluminum Association typical values, "not for design"): 2.7 g/cc |
-| c (6061-T6) | 896 | none given (typical value) | J/(kg K) | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, asm.matweb.com, ma6061t6; Aluminum Association typical values, "not for design"): 0.896 J/g-°C |
-| k = κρc | 224 | 1 stat, 4 total (χ² 7.5/12), excludes ρ and c | W/(m K) | derived |
-| h = νρcA/P | 13.6 | 0.9 stat, 0.9 total (χ² 7.2/12) | W/(m² K) | derived |
-| k, literature (6061-T6) | 167 (166 to 172 over 0 to 100 °C) | | W/(m K) | Lienhard, *A Heat Transfer Textbook*, Table A.1, as cited in A4 |
+| q, q′ per window | section 5 table | stat | 1/m | finite-rod fits |
+| κ, 13 windows | 9.26 × 10⁻⁵ | 0.05 stat, 0.15 total (χ² 7.5/12) | m²/s | derived |
+| ν, 13 windows | 1.76 × 10⁻³ | 0.12 stat, 0.12 total (χ² 7.2/12) | 1/s | derived |
+| ρ (6061-T6) | 2700 | ±0.5 % (14), assigned | kg/m³ | ASM data sheet [1]: 2.7 g/cc; Wikipedia [2]: 2.70 g/cm³ |
+| c (6061-T6) | 896 | ±1 % (9), assigned | J/(kg K) | ASM [1]: 0.896 J/(g °C); Wikipedia [2]: 897 J/(kg K) |
+| k = κρc | 224 | 1 stat, 3.6 with geometry, 4.3 with ρ and c | W/(m K) | derived |
+| h = νρcA/P | 13.6 | 0.9 stat, 0.92 with geometry, 0.93 with ρ and c | W/(m² K) | derived |
+| k, 6061-T6 literature | 167 typical at 77 °F; 151 to 202 over 6061 tempers | | W/(m K) | ASM [1]; Wikipedia [2] |
+| k, pure aluminium at 300 K | 237 | | W/(m K) | Engineering ToolBox [3] |
 
-## 6. k and h, per period and combined
+The same table is written by the code to `data/module_08/part2_parameter_table.md`.
+
+## 7. k and h: frequency consistency and comparisons
 
 | Period | κ (10⁻⁵ m²/s) | k (W/(m K)) | h (W/(m² K)) |
 |---|---|---|---|
@@ -143,69 +155,35 @@ Generated by `python/analysis/part2_parameters.py`
 | all 13 | 9.26 ± 0.15 | 224 ± 4 | 13.6 ± 0.9 |
 | 11 with ≥ 5 cycles | 9.26 ± 0.15 | 224 ± 4 | 13.4 ± 1.0 |
 
-Per-period errors are statistical only. Errors on the combined rows are total.
+Per-period errors are statistical; the combined rows are total.
 
-- **Frequency consistency.** κ and h agree across periods and days (χ² 7.5 and
-  7.2 for 12 degrees of freedom). The period furthest from the mean is 100 s,
-  +0.8σ. ν is poorly fixed at 100 to 200 s, because there q ≈ q′ and ν comes
-  from a small difference.
-- **ν does not depend on a common spacing error.** A common stretch of the
-  sensor spacing by a factor f scales q and q′ by 1/f, so κ ∝ f² but
-  ν = κ(q² − q′²) is unchanged. That is why the common systematic is 0.14 on κ
-  and essentially zero on ν.
-- **k against the literature.** k = 224 ± 4 W/(m K) is 34 % above the 6061-T6
-  value of 167 and about 15σ above the top of the 166 to 172 range. This is
-  the main open problem (section 9).
-- **h against natural convection.** The rod stands vertically (confirmed by
-  Kapil, 11 Nov), so the vertical correlation applies; the horizontal-cylinder
-  numbers are kept only for scale. Churchill and Chu correlations for still
-  air, with air properties at 300 K from Incropera et al. Table A.4:
-  - horizontal cylinder of diameter D: 5.3, 6.2 and 6.7 W/(m² K) for surface
-    excess 5, 10 and 15 K;
-  - vertical plate of height L: 3 to 4 W/(m² K). This formula is not strictly
-    valid here, because the rod is thin enough that curvature raises h.
-
-  For laminar natural convection h ∝ ΔT^(1/4), so a small oscillation sees
-  d(hΔT)/dΔT = 1.25 h, about 7 to 8 W/(m² K). Linearised radiation adds
-  6.1ε W/(m² K) at 300 K. The rod's emissivity was not measured; bare
-  aluminum would make this small.
-
-  The measured 13.6 ± 0.9 is about twice the still-air scale. Possible
-  reasons: air moving near the rod from the heat-sink fans or the pump, or a
-  high emissivity.
-
-**m² comparison:**
+- **Frequency consistency.** κ and h agree across seven periods and six days (χ² 7.5 and 7.2 for 12 dof). The period furthest from the mean is 100 s, +0.8σ (`characteristic_lengths.txt`). A model failure that scales with frequency, such as a sensor time lag or a frequency-dependent h, would show up here as a trend of κ with period; there is none at this precision.
+- **k against the literature.** k = 224 ± 4 W/(m K) is 34 % above the ASM typical value for 6061-T6 (167), 13σ away; 5.0σ above the top of the range for all 6061 tempers (202); and 3.0σ below pure aluminium (237). We did not adjust anything to reduce this. Possible causes are in section 10; none explains it.
+- **h against natural convection and radiation.** The rod is vertical, so the relevant length is its height. Air properties at 30 °C (film temperature) are from Çengel and Cimbala, Table A-9 [4]. The surface excess is estimated from the mean T1 excess over room, 8.9 to 13.0 K across the windows, times the rod-average factor tanh(mL)/(mL) = 0.684, giving 6.1 to 8.9 K.
+  - With H = 282 mm, Gr_H = 1.7 × 10⁷ to 2.5 × 10⁷ (laminar). A vertical cylinder can be treated as a plate only if D/H ≥ 35/Gr_H^(1/4) [6]; here D/H = 0.045 against 0.50 to 0.54, so the rod is thin and curvature raises h.
+  - Churchill and Chu vertical plate [5]: h = 3.06 to 3.41 W/(m² K). Popiel, Wojtkowiak and Bober slender-cylinder factor [6]: ×1.49 to ×1.53, giving 4.68 to 5.07 W/(m² K) (4.66 to 5.04 with the whole 305 mm rod).
+  - For laminar natural convection h ∝ ΔT^(1/4), so a small oscillation about the mean sees d(hΔT)/dΔT = 1.25h: 5.8 to 6.3 W/(m² K).
+  - Linearised radiation, 4εσT³ = 6.32ε W/(m² K) at 303 K. Emissivity was not measured; for aluminium surfaces from unoxidized to heavily oxidized, ε = 0.02 to 0.20 [7], adding 0.13 to 1.26.
+  - Expected total for the oscillation: 6.0 to 7.6 W/(m² K). Measured: 13.6 ± 0.9, 1.8 to 2.3 times larger. The bench's liquid-cooling radiator has two fans next to the TEC, and air moving past the rod raises h above the still-air value; a warm plume rising from the TEC stage would also do it. The measured h is credible as a property of this apparatus, not of still air.
+- **Steady against periodic heat loss.** The decay of the mean temperature gives an independent m² = ν/κ.
 
 | Source | m (1/m) | m² (1/m²) |
 |---|---|---|
 | Module 7 stationary fin, full-length profile | 4.117 ± 0.07 | 16.9 ± 0.6 |
-| Module 8 mean profile, a_i fit without T2 (weighted over 13 windows, error scaled for χ² 91/12; per window 3.79 to 5.09) | 4.32 ± 0.07 | 18.7 |
+| Module 8 mean profile, cosh fit without T2, weighted over 13 windows (error scaled for χ² 91/12; per window 3.79 to 5.09) | 4.32 ± 0.07 | 18.7 |
 | Angstrom √(ν/κ), chosen pair | 4.37 ± 0.15 | 19.1 ± 1.3 |
 
-The heat loss seen by the oscillation (ν = 1.76 × 10⁻³ s⁻¹) and by the Module 8
-mean profile (κm² = 1.73 × 10⁻³ s⁻¹) agree, +0.3σ apart
-(`characteristic_lengths.txt`). Module 7's full-length profile sits 1.5σ below
-the pair; it was a different day and a different sensor map spanning the whole
-rod.
+The heat loss seen by the oscillation (ν = 1.76 × 10⁻³ s⁻¹) and by the Module 8 mean profile (κm² = 1.73 × 10⁻³ s⁻¹) agree, 0.3σ apart. Module 7's profile is 1.5σ below the pair; it was a different day with a different sensor map spanning the whole rod.
 
-## 7. Model against data
+![Characteristic lengths](../figures/module_08/characteristic_lengths.png)
 
-`python/analysis/angstrom_model_compare.py` solves the rod equation by
-Crank-Nicolson:
+**Figure 3.** Characteristic lengths against period. Points: 1/q (amplitude e-folding), 1/q′ (one radian of phase) and 1/m (mean decay) fitted in each window (open symbols: fewer than 5 settled cycles). Lines and bands: the same lengths from the single κ, ν pair. 1/q and 1/q′ grow roughly as √τ; 1/m = √(κ/ν) = 229 mm does not depend on period.
 
-- dx = 1 mm and dt = 0.5 s, with an insulated tip;
-- κ = 9.26 × 10⁻⁵ m²/s and ν = 1.76 × 10⁻³ s⁻¹ (the chosen pair), fixed with no fitting;
-- driven by the measured T1(t) over the whole run, starting from the measured
-  profile.
+## 8. Model against data
 
-Against the analytic finite-rod solution the solver agrees to 10⁻⁴ in
-amplitude and phase. Figures: `docs/figures/module_08/model_compare_*.png`.
-Numbers: `data/module_08/model_compare_*.txt`.
+`python/analysis/angstrom_model_compare.py` solves the rod equation by Crank-Nicolson (dx = 1 mm, dt = 0.5 s, insulated top) with κ = 9.26 × 10⁻⁵ m²/s and ν = 1.76 × 10⁻³ s⁻¹ held fixed. It is driven by the measured T1(t) over the whole run and starts from the measured profile. Nothing is fitted, so this tests the shared κ, ν against all 13 windows at once.
 
-In the retained windows, measured over modelled, for T3 to T5 only (T2 is
-discussed separately below):
-
-| Window | amplitude ratio | phase meas − model (rad) | mean residual (°C) |
+| Window | Amplitude ratio meas/model, T3 to T5 | Phase meas − model (rad) | Mean residual (°C) |
 |---|---|---|---|
 | 2 Nov 100 s | 0.99 to 1.02 | +0.04 to +0.07 | +0.03 to +0.35 |
 | 10 Nov 100 s | 0.98 to 1.00 | −0.01 to +0.03 | −0.16 to −0.07 |
@@ -221,106 +199,66 @@ discussed separately below):
 | 11 Nov 480 s | 0.99 to 1.01 | 0.00 to +0.01 | +0.14 to +0.25 |
 | 16 Nov 480 s | 0.99 to 1.00 | −0.01 to 0.00 | −0.01 to +0.03 |
 
-- **The oscillation is reproduced** to within 3 % in amplitude and 0.07 rad in
-  phase (0.03 rad except the 100 s windows of 2 and 16 Nov), with no fitting,
-  on six days and seven periods.
-- **The mean is close but not exact.** At T3 to T5 the measured mean is −0.18
-  to +0.52 °C from the model. The largest offsets are on 4 Nov at 300 s and
-  18 Nov at 400 s, both days where T∞ was taken from an earlier baseline while
-  the rod was still warm, so T∞ itself is uncertain there.
-- **T2 is high on every day.** Its amplitude is 2 to 6 % above the model, its
-  phase leads by 0.01 to 0.09 rad and its mean is +0.08 to +1.21 °C high (the
-  largest on 10 Nov). That looks like T2 sensing closer to T1 than 25.4 mm, or
-  being better coupled than the others. Leaving T2 out changes κ by −0.8 to
-  +0.3 % per window and −0.2 % overall (`angstrom_noT2_check.txt`).
+- **The oscillation is reproduced** within 3 % in amplitude and 0.07 rad in phase (0.03 rad except the 100 s windows of 2 and 16 Nov), on six days and seven periods.
+- **The mean is close but not exact.** At T3 to T5 the measured mean is −0.18 to +0.52 °C from the model. The largest offsets are on 4 Nov at 300 s and 18 Nov at 400 s, both days where T∞ came from an earlier baseline while the rod was still warm, so T∞ itself is uncertain there.
+- **T2 is high on every day.** Its amplitude is 2 to 6 % above the model, its phase leads by 0.01 to 0.09 rad and its mean is +0.08 to +1.21 °C high. That looks like T2 sensing closer to T1 than 25.4 mm, or being better coupled than the others. It carries most of each window's χ². Refitting without T2 changes κ by −0.8 to +0.3 % per window and −0.2 % overall (`angstrom_noT2_check.txt`), so it does not drive the result.
 
-## 8. Validity checks with the final parameters
+![Measured against modelled, 480 s](../figures/module_08/model_compare_sammy_angstrom_live_20261116_090538_480s.png)
 
-- **mL:** with m = √(ν/κ) = 4.37 m⁻¹, mL = 1.23 ± 0.04. With the Module 7 m
-  it is 1.16.
-- **Finite length at T5:**
-  - **Oscillation:** the semi-infinite and finite-rod amplitudes differ by
-    0.13, 0.64, 0.86, 1.26, 2.08, 3.24 and 4.07 % at 100, 180, 200, 240, 300,
-    400 and 480 s. This is why the finite-rod fit is primary.
-  - **Mean profile:** the semi-infinite form is 10.1 % off at T5, so only the
-    cosh form is used.
-- **Transverse Biot number:** Bi = hR/(2k) = (ν/κ)R²/4 = 1.9 × 10⁻⁴, far below
-  0.1. One temperature per cross section is fine.
-- **Conclusion:** the one-dimensional finite-rod model holds for T1 to T5 at
-  all seven periods.
+**Figure 4.** 16 Nov, 480 s window (2273.1 to 5633.1 s): measured T1 to T5 (solid) and the model driven by T1 (dashed), with residuals below. T3 to T5 stay within about ±0.15 °C except a slow drift at the end; T2 shows the periodic 0.3 °C residual described above. Every window has the same plot in `docs/figures/module_08/model_compare_*.png`.
 
-## 9. Systematic errors
+**Matched 300 s comparison with the course simulator.** On 4 Nov at 300 s (cycles 2 to 7) the analytic finite-rod prediction driven by T1 matches the measured amplitudes at T3 to T5 within 1.3 % and the lags within 0.02 rad (`stage6_300s.txt`). The course TEC-rod simulator, run with the same PI gains converted to its units (Kp 4.71 %/°C, Ki 0.0784 %/(°C s)), controls its rod-base sensor directly, so its x = 0 amplitude is 14.05 °C against our measured T1 of 6.46 °C. The difference is control and sensor placement, not heat transport: our controlled sensor is in the TEC plate and the rod base lags it by 26 s. Its built-in rod gives an unweighted semi-infinite κ of 7.08 × 10⁻⁵ m²/s against 8.98 × 10⁻⁵ from our data with the same fit, so it is an independent comparison, not a consistency check (`stage6_300s_sim.txt`).
 
-1. **κ, and therefore k, is 34 % above the handbook value.**
-   - A common scale error in spacing scales κ as (spacing)² but leaves ν
-     unchanged. Explaining 34 % would need about 22 mm spacing instead of
-     25.4 mm, and the calipers read 25.4 mm on 10 and 18 Nov.
-   - Independent 1 mm position errors are already in the Monte Carlo.
-   - Possible remaining causes:
-     - The bead's effective position may differ from the hole centre. The
-       direction depends on which sensors are off.
-     - The rod may not be 6061-T6. If it is a higher-conductivity alloy, κ
-       would be higher; this is unverified.
-     - ρ and c are assumed, not measured. k inherits their error, but κ does
-       not.
-2. **T2 anomaly** (section 7). It raises T2's amplitude and advances its phase.
-   Refitting without T2 moves κ by −0.8 to +0.3 % per window and −0.2 % overall,
-   so T2 adds scatter (it carries most of each window's χ²) but does not
-   explain the κ excess.
-3. **The measured mean is warmer than the model.** Possible causes: heat
-   reaching the rod other than through T1 (for example warm air from the TEC
-   heat sink rising along the rod), h varying along the rod, or ν from the
-   oscillation not applying to the mean (h ∝ ΔT^(1/4)), or the room temperature
-   used (section 7). It barely affects κ.
-4. **Room temperature and drift.** T∞ enters only the mean profile. ±0.1 °C
-   moves the mean-profile m by ±0.03 m⁻¹. q and q′ do not depend on T∞.
-5. **Too few settled cycles.** Two windows have 3 cycles, and two more (16 Nov
-   100 s, 18 Nov 400 s) pass the 3 % rule for only 4 consecutive cycles
-   (section 4). Dropping the two 3-cycle windows leaves κ at 9.26; the 18 Nov
-   400 s value moves by 0.16 depending on which five cycles are used, within its
-   0.25 error.
-6. **Base waveform.** The second harmonic is about 2 % of the fundamental.
-   The Angstrom fits use the fundamental only, and the model comparison uses
-   the measured T1 directly, so there's no bias in the comparison.
-7. **Insulated-tip assumption.** The real tip loses some heat. This only
-   matters at 480 s, where the whole finite-length correction is 4 % at T5.
-8. **Phase unwrapping.** Unwrapped from T1 upward. The largest lag is
-   1.86 rad at 100 s, so there's no ambiguity.
+![Matched 300 s comparison](../figures/module_08/a5_naidu_fig4_matched.png)
 
-## 10. Reproduction
+**Figure 5.** 300 s, two cycles aligned on the requested setpoint: measured temperatures (blue), the analytic finite-rod theory driven by the measured T1 (dashed), and the course simulator (red). Run `angstrom_live_20261104_110306`, 887.2 to 2687.2 s; simulator file `data/module_08/simulator/stage6_E300_PI_kp4.71_ki0.0784.csv`, 2700 to 4200 s.
 
-```bash
-python3 python/analysis/part2_parameters.py --draws 2000 --seed 1
-python3 python/analysis/part2_parameters.py --draws 2000 --seed 1 --weighting measurement   # method check only
-python3 python/analysis/angstrom_model_compare.py data/module_08/angstrom_live_20261102_094506.csv --room 22.53 --window 100:2125.9:2625.9 --window 480:3107.2:5507.2
-python3 python/analysis/angstrom_model_compare.py data/module_08/angstrom_live_20261104_092527.csv --room 27.1 --window 240:1877:3077 --window 180:3437:4337
-python3 python/analysis/angstrom_model_compare.py data/module_08/angstrom_live_20261104_110306.csv --room 27.10 --window 300:887.2:2687.2
-python3 python/analysis/angstrom_model_compare.py data/module_08_sammy/sammy_angstrom_live_20261110_164057.csv --room 24.28 \
-    --mask data/module_08_sammy/sammy_angstrom_live_20261110_164057_mask.csv \
-    --window 480:2788.9:4228.9 --window 240:4469.3:5909.3 --window 100:6309.8:6609.8
-python3 python/analysis/angstrom_model_compare.py data/module_08/angstrom_live_20261111_094735.csv --room 24.37 --window 480:1133.8:4013.8
-python3 python/analysis/angstrom_model_compare.py data/module_08_sammy/sammy_angstrom_live_20261116_090538.csv --room 22.24 --window 100:1192.7:1792.7 --window 480:2273.1:5633.1
-python3 python/analysis/angstrom_model_compare.py data/module_08_sammy/sammy_angstrom_live_20261116_111935.csv --room 22.77 --window 200:442.7:1642.7
-python3 python/analysis/angstrom_model_compare.py data/module_08_sammy/sammy_angstrom_live_20261118_104629.csv --room 22.70 --window 400:2326.4:4326.4 \
-    --mask data/module_08/sammy_angstrom_live_20261118_104629_mask.csv
+## 9. Validity checks with the final parameters
+
+- **mL.** m = √(ν/κ) = 4.37 ± 0.15 1/m, so mL = 1.23 ± 0.04 (1.16 with the Module 7 m). The rod is not long compared with 1/m.
+- **Finite length.** At T5 the semi-infinite and finite-rod forms differ by |cosh(s(L − x))/cosh(sL) − e^(−sx)| / |cosh(s(L − x))/cosh(sL)|: 0.13, 0.64, 0.86, 1.26, 2.08, 3.24 and 4.07 % at 100, 180, 200, 240, 300, 400 and 480 s. For the mean profile (s = m) it is 10.1 %. With the chosen pair at 300 s, |H_finite/H_semi − 1| grows along the rod: 0.20, 0.52, 1.06 and 1.93 % at T2 to T5 (`stage6_300s.txt`). The reflected wave from the top is smaller than the direct wave by about e^(−2q(L − x)), so the error is largest at the sensor nearest the top and at the longest period. This is why the finite-rod fit is primary.
+- **Transverse Biot number.** With A/P as the transverse length [8], Bi = h(A/P)/k = hR/(2k) = (ν/κ)R²/4 = 1.9 × 10⁻⁴. Temperature differences across a cross-section are about Bi times the surface-to-air difference, a few millikelvin here, so one temperature per cross-section is a good approximation and a thermistor in a hole reads the slice temperature.
+- **Conclusion.** The one-dimensional finite-rod model holds for T1 to T5 at all seven periods.
+
+## 10. Systematic errors
+
+1. **Sensor positions (κ, k).** A common spacing error f scales κ as f² and leaves ν unchanged. The 1 mm position errors are in the Monte Carlo (0.14 on κ, the largest assigned contribution to k). A spacing that is really shorter than 25.4 mm would make κ too high; explaining the 34 % excess would need about 22 mm, but calipers read 25.4 mm on 10 and 18 Nov.
+2. **Thermal contact and effective sensor position.** A thermistor that reads as if it sat closer to T1 (as T2 does) gives too large an amplitude and too small a lag, which lowers q and q′ and raises κ. A sensor that responds more slowly than the others adds lag and lowers κ. A lag common to all sensors cancels because everything is measured relative to T1. T2 moves κ by only −0.2 % overall.
+3. **Material properties (k, h).** ρ and c are handbook values for 6061-T6 at room temperature (±0.5 % and ±1 % assigned). If the rod is not 6061-T6, k changes directly; a higher-conductivity alloy would raise k, and this is unverified. c rises with temperature, so the rod's warmer mean makes k slightly too low, not too high.
+4. **Room temperature and drift.** T∞ enters only the mean profile and the convection estimate, not q and q′. A 0.1 °C error in T∞ moves the mean-profile m by 0.02 to 0.04 1/m.
+5. **Non-uniform side loss.** Air from the radiator fans and a plume from the TEC stage would make h vary along the rod. ν is then an average over the sensor span, and the measured mean is warmer than the model (section 8).
+6. **Finite length and the top boundary.** The fits assume an insulated top. The real top loses some heat, which only matters at 480 s, where the whole finite-length correction is 4 % at T5.
+7. **Base waveform.** The second harmonic of T1 is 0.7 to 2.3 % of the fundamental. The fits use the fundamental only and the model uses the measured T1 directly, so there is no bias in the comparison.
+8. **Too few settled cycles.** Two windows have 3 cycles. Dropping them leaves κ at 9.26 and changes h from 13.6 to 13.4 (section 7).
+9. **Phase unwrapping.** Lags are unwrapped from T1 outward and never exceed 1.86 rad, so no 2π error is possible.
+
+## 11. Credibility, limits and next step
+
+The diffusivity and loss rate are internally consistent: one κ, ν pair describes every window and reproduces the measured oscillation with no fitting, and the oscillation and the mean profile give the same heat loss. The h value is credible for this bench but is higher than still air because of airflow. The k value is precise (2 %) but disagrees with the 6061-T6 handbook value by 34 %, and none of the checked systematics explains it. The conclusion about h is therefore stronger than the conclusion about k.
+
+The single most useful next measurement is a repeat run with T2 to T5 moved to different holes (or a second set of holes at a different spacing) on the same day. If κ stays at 9.26, the sensor geometry is not the cause and the rod's material should be checked (for example by weighing it to test ρ). A second run with the radiator fans shielded from the rod would test the airflow explanation of h.
+
+## 12. Reproduction
+
+From a fresh checkout of the frozen commit:
+
+```
+python3 python/analysis/reproduce_c6.py
 ```
 
-The per-window fits these read come from `angstrom_fit.py` and
-`angstrom_finite_fit.py` (commands in `docs/module_notes/module_08_modeling_app.md`).
+It reruns, in order, the per-window sine fits (with masks and calibration offsets), the finite-rod fits, the mean profiles, `part2_parameters.py` (Monte Carlo, 2000 draws, seed 1), `characteristic_lengths.py`, the eight model comparisons, the Stage 6 scripts, the no-T2 check, the tracking tables and the A5 figures. It prints κ, ν, k, h and the per-period table, lists the 46 figures it wrote, and reports any output that differs from the committed files. Tested on a fresh clone: no file differed. Requirements: Python 3 with numpy, scipy and matplotlib (tested with Python 3.10.12, numpy 2.2.6, scipy 1.15.3, matplotlib 3.10.9). Authoritative outputs: `data/module_08/part2_parameters.txt`, `part2_parameter_table.md`, `characteristic_lengths.txt`, `model_compare_*.txt` and `docs/figures/module_08/`. Sammy's scripts (`python/analysis/sammy_*.py`) are an independent cross-check, not part of this pipeline.
 
-## 11. AI assistance
+## 13. AI assistance
 
-Analysis code, Monte Carlo and this draft were written with Claude (Anthropic)
-and checked against the course formulas and our raw data by Kapil Naidu.
+The analysis code, the Monte Carlo, the reproduce script and this write-up were written with Claude (Anthropic). Kapil Naidu checked the formulas against the course pages and the results against our raw data. Every number here is printed by a script in the repository.
 
-## Still to do before freezing
+## References
 
-- ρ and c are now cited to the ASM/MatWeb 6061-T6 sheet (typical values, no
-  uncertainty given; it also lists k = 167 W/(m K) typical at 77 °F). Decide
-  what uncertainty to assign them, and confirm the Lienhard Table A.1 values
-  directly.
-- Rod is vertical: add the thin-cylinder curvature correction to the
-  vertical-plate estimate of h.
-- Done 16 Nov: the no-T2 refit (−0.1 % in κ) and one ν (the oscillation and the
-  Module 8 mean profile now agree).
-- Freeze, record the commit, and export the F1 write-up PDF.
+1. ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, asm.matweb.com, ma6061t6; Aluminum Association typical values).
+2. Wikipedia, "6061 aluminium alloy", physical properties (accessed 29 Nov 2026).
+3. Engineering ToolBox, "Aluminum: Thermophysical Properties".
+4. Y. A. Çengel and J. M. Cimbala, *Fluid Mechanics: Fundamentals and Applications*, Table A-9, properties of air at 1 atm.
+5. S. W. Churchill and H. H. S. Chu, "Correlating equations for laminar and turbulent free convection from a vertical plate", Int. J. Heat Mass Transfer 18, 1323 (1975).
+6. C. O. Popiel, J. Wojtkowiak and K. Bober, "Laminar free convective heat transfer from isothermal vertical slender cylinder", Exp. Therm. Fluid Sci. 32, 607 (2007); correlation, its validity range and the plate criterion D/L ≥ 35/Gr_L^(1/4) as given in the ht library documentation (ht.conv_free_immersed).
+7. Engineering ToolBox, "Aluminum: Radiation Heat Emissivity".
+8. J. H. Lienhard IV and J. H. Lienhard V, *A Heat Transfer Textbook* (course copy, version 6), Section 4.5 (fin equation) and Eq. 4.27 (transverse Biot number with length A/P).

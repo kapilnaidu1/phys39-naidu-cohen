@@ -45,7 +45,10 @@ By period (weighted over days, stat errors):
     400 s: kappa 9.20 +/- 0.35, k 223 +/- 8, h 13.5 +/- 4.7
     480 s: kappa 9.08 +/- 0.18, k 220 +/- 4, h 15.3 +/- 2.0
 
-k against literature 167 W/(m K) (range 166 to 172 over 0 to 100 C): ratio 1.329 (+33 %), 12 total sigma above the top of the range
+With rho (+/-0.5 %) and c (+/-1 %) added in quadrature (all windows):
+  k = 221.9 +/- 4.8 W/(m K)   (geometry and fit 4.1, rho c 2.5)
+  h = 14.62 +/- 1.55 W/(m2 K)  (geometry and fit 1.54, rho c 0.16)
+k against literature: ASM typical 167 W/(m K): ratio 1.329 (+33 %, 11 sigma); top of the 6061 range 202: 4.2 sigma above; pure Al 237: -3.2 sigma
 m from nu/kappa: 4.56 +/- 0.25 1/m (m^2 = 20.8 +/- 2.3 1/m2, total); Module 7 stationary fin m = 4.117 +/- 0.07 (m^2 = 16.9 +/- 0.6)
 mL = 1.285 +/- 0.070;  transverse Biot Bi = (nu/kappa) R^2 / 4 = 2.11e-04
 Finite-length effect at T5 (x = 101.6 mm): |cosh(s(L-x))/cosh(sL) - exp(-sx)| / |cosh(s(L-x))/cosh(sL)|
@@ -58,10 +61,15 @@ Finite-length effect at T5 (x = 101.6 mm): |cosh(s(L-x))/cosh(sL) - exp(-sx)| / 
     480 s: 3.97 %
   mean profile with m = 4.56: 9.8 %
 
-Natural-convection scale (air properties at 300 K, Incropera Table A.4):
-  measured h = 14.6 +/- 1.5 W/(m2 K) (total)
-  dT =  5.0 K: horizontal cylinder (Churchill-Chu, Ra_D = 949) h = 5.3; vertical plate of height L (Churchill-Chu, Ra_L = 1.02e+07) h = 2.9 (D/L below 35/Gr^0.25: plate formula not valid, curvature raises h)
-  dT = 10.0 K: horizontal cylinder (Churchill-Chu, Ra_D = 1899) h = 6.2; vertical plate of height L (Churchill-Chu, Ra_L = 2.05e+07) h = 3.6 (D/L below 35/Gr^0.25: plate formula not valid, curvature raises h)
-  dT = 15.0 K: horizontal cylinder (Churchill-Chu, Ra_D = 2848) h = 6.7; vertical plate of height L (Churchill-Chu, Ra_L = 3.07e+07) h = 4.0 (D/L below 35/Gr^0.25: plate formula not valid, curvature raises h)
-  For h proportional to dT^(1/4), the small-signal coefficient seen by the oscillation is d(h dT)/d(dT) = 1.25 h.
-  Linearised radiation 4 eps sigma T^3 at 300 K = 6.1 eps W/(m2 K) (emissivity of this rod not measured).
+Convection and radiation scale for the vertical rod (air at 30 C, Cengel and Cimbala Table A-9):
+  measured h = 14.6 +/- 1.5 W/(m2 K) (total, geometry and fit)
+  T1 mean excess over room: 8.9 to 13.0 K (median 10.7); rod-average excess theta1 tanh(mL)/(mL), factor 0.668: 6.0 to 8.7 K (median 7.2)
+  H = 282 mm (analysis length), dT =  6.0 K: Gr_H = 1.67e+07, Ra_H = 1.22e+07; D/H = 0.0453 vs 35/Gr^0.25 = 0.5476 (thin: curvature matters); plate h = 3.04, curvature factor 1.533, cylinder h = 4.66 W/(m2 K)
+  H = 282 mm (analysis length), dT =  7.2 K: Gr_H = 2.01e+07, Ra_H = 1.46e+07; D/H = 0.0453 vs 35/Gr^0.25 = 0.5228 (thin: curvature matters); plate h = 3.20, curvature factor 1.511, cylinder h = 4.84 W/(m2 K)
+  H = 282 mm (analysis length), dT =  8.7 K: Gr_H = 2.43e+07, Ra_H = 1.77e+07; D/H = 0.0453 vs 35/Gr^0.25 = 0.4987 (thin: curvature matters); plate h = 3.38, curvature factor 1.490, cylinder h = 5.04 W/(m2 K)
+  H = 305 mm (whole rod), dT =  6.0 K: Gr_H = 2.11e+07, Ra_H = 1.54e+07; D/H = 0.0419 vs 35/Gr^0.25 = 0.5165 (thin: curvature matters); plate h = 3.01, curvature factor 1.543, cylinder h = 4.64 W/(m2 K)
+  H = 305 mm (whole rod), dT =  7.2 K: Gr_H = 2.54e+07, Ra_H = 1.85e+07; D/H = 0.0419 vs 35/Gr^0.25 = 0.4930 (thin: curvature matters); plate h = 3.17, curvature factor 1.521, cylinder h = 4.82 W/(m2 K)
+  H = 305 mm (whole rod), dT =  8.7 K: Gr_H = 3.07e+07, Ra_H = 2.23e+07; D/H = 0.0419 vs 35/Gr^0.25 = 0.4704 (thin: curvature matters); plate h = 3.35, curvature factor 1.499, cylinder h = 5.02 W/(m2 K)
+  Linearised radiation 4 eps sigma T^3 at 303 K: 6.32 eps W/(m2 K); eps 0.02 to 0.2 gives 0.13 to 1.26
+  Natural convection, cylinder: 4.6 to 5.0 W/(m2 K). Laminar h ~ dT^(1/4), so the small-signal coefficient seen by the oscillation is 1.25 h: 5.8 to 6.3.
+  Expected total (oscillation): 5.9 to 7.6 W/(m2 K); measured 14.6 +/- 1.5, ratio 1.9 to 2.5

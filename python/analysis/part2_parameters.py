@@ -34,8 +34,10 @@ METHOD
       cycle-to-cycle errors; the Monte Carlo draws B_i, phi_i (scaled by
       sqrt(chi2/dof)) plus the common geometry. Kept as a method check;
       outputs get the suffix _measurement.
-  rho and c carry the fractional uncertainties given by --rho-rel and
-  --c-rel (default 0: the cited ASM/MatWeb sheet gives none).
+  rho and c: the Monte Carlo keeps them fixed (--rho-rel, --c-rel default 0,
+  so kappa and nu are unchanged by them). Their assigned uncertainties
+  (RHO_UNC 0.5 %, C_UNC 1 %, see below) are added in quadrature to the
+  totals of k and h in the "with rho and c" lines and the parameter table.
 
 OUTPUT
   data/module_08/part2_parameters.csv      one row per window
@@ -64,9 +66,25 @@ ROD = ["T1_C", "T2_C", "T3_C", "T4_C", "T5_C"]
 # label, fit file (in data/module_08), settled cycles kept, room T (C)
 from angstrom_windows import WINDOWS  # noqa: E402
 
-# Literature values used throughout this repository for 6061-T6.
+# Literature values for 6061-T6.
+#   ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum
+#   Association typical values): density 2.7 g/cc, specific heat 0.896 J/g-C,
+#   k = 167 W/(m K) typical at 77 F.
+#   Wikipedia, "6061 aluminium alloy" (fetched 29 Nov 2026): density 2.70 g/cm3,
+#   c = 897 J/(kg K), k = 151 to 202 W/(m K) over tempers, about 152 for -T6 at 25 C.
+#   Engineering ToolBox, "Aluminum - Thermophysical Properties": pure Al at
+#   300 K, k = 237 W/(m K); c = 0.902 and 0.949 kJ/(kg K) at 300 and 400 K.
 RHO, C_P, K_LIT = 2700.0, 896.0, 167.0
-K_LIT_RANGE = (166.0, 172.0)      # 0 to 100 C, as cited in A4 (Lienhard Table A.1)
+K_LIT_RANGE = (151.0, 202.0)      # 6061, all tempers (Wikipedia)
+K_PURE_AL = 237.0                 # pure Al, 300 K (Engineering ToolBox)
+# Fractional uncertainties assigned to rho and c (neither source gives one):
+#   rho: the two sources agree (2.70); 0.5 % covers alloy composition and the
+#        0.07 % thermal expansion between 25 C and the rod's 25 to 45 C.
+#   c:   the sources differ by 0.1 % (896, 897); pure Al c rises 0.05 %/K
+#        (0.902 to 0.949 kJ/(kg K) from 300 to 400 K), so the rod's mean
+#        temperature (about 8 K above 25 C) adds about 0.4 %; 1 % covers both
+#        plus alloy differences.
+RHO_UNC, C_UNC = 0.005, 0.010
 M7_M, M7_SM = 4.117, 0.07         # Module 7 stationary fin, 1/m
 
 
@@ -326,9 +344,16 @@ def report(rows, comb, D, sD, L, sL, a):
         print()
     print()
     k = comb[("all", "k")]
-    print(f"k against literature {K_LIT:.0f} W/(m K) (range {K_LIT_RANGE[0]:.0f} to"
-          f" {K_LIT_RANGE[1]:.0f} over 0 to 100 C): ratio {k[0]/K_LIT:.3f} ({100*(k[0]/K_LIT-1):+.0f} %),"
-          f" {(k[0]-K_LIT_RANGE[1])/k[2]:.0f} total sigma above the top of the range")
+    hh = comb[("all", "h")]
+    mat = np.hypot(RHO_UNC, C_UNC)
+    sk_m, sh_m = np.hypot(k[2], k[0] * mat), np.hypot(hh[2], hh[0] * mat)
+    print(f"With rho (+/-{100*RHO_UNC:g} %) and c (+/-{100*C_UNC:g} %) added in quadrature (all windows):")
+    print(f"  k = {k[0]:.1f} +/- {sk_m:.1f} W/(m K)   (geometry and fit {k[2]:.1f}, rho c {k[0]*mat:.1f})")
+    print(f"  h = {hh[0]:.2f} +/- {sh_m:.2f} W/(m2 K)  (geometry and fit {hh[2]:.2f}, rho c {hh[0]*mat:.2f})")
+    print(f"k against literature: ASM typical {K_LIT:.0f} W/(m K): ratio {k[0]/K_LIT:.3f}"
+          f" ({100*(k[0]/K_LIT-1):+.0f} %, {(k[0]-K_LIT)/sk_m:.0f} sigma);"
+          f" top of the 6061 range {K_LIT_RANGE[1]:.0f}: {(k[0]-K_LIT_RANGE[1])/sk_m:.1f} sigma above;"
+          f" pure Al {K_PURE_AL:.0f}: {(k[0]-K_PURE_AL)/sk_m:+.1f} sigma")
     nk = comb[("all", "nu_over_kappa")]
     m_ang, s_m = np.sqrt(nk[0]), nk[2] / (2 * np.sqrt(nk[0]))
     print(f"m from nu/kappa: {m_ang:.2f} +/- {s_m:.2f} 1/m (m^2 = {nk[0]:.1f} +/- {nk[2]:.1f} 1/m2, total);"
@@ -344,36 +369,81 @@ def report(rows, comb, D, sD, L, sL, a):
     fin = np.cosh(m_ang * (L - 0.1016)) / np.cosh(m_ang * L)
     print(f"  mean profile with m = {m_ang:.2f}: {100*abs(fin - np.exp(-m_ang*0.1016))/fin:.1f} %")
     print()
-    convection(D, L, comb[("all", "h")])
+    convection(D, L, comb[("all", "h")], m_ang)
 
 
-# Air at 300 K, Incropera, DeWitt, Bergman and Lavine, Fundamentals of Heat
-# and Mass Transfer, Table A.4.
-AIR_NU, AIR_K, AIR_ALPHA, AIR_PR = 15.89e-6, 26.3e-3, 22.5e-6, 0.707
+# Air at 1 atm and 30 C (about the film temperature: room 22 to 27 C, rod
+# surface a few kelvin warmer): Cengel and Cimbala, Table A-9 "Properties of
+# air at 1 atm pressure" (EES data), row 30 C.
+AIR_K, AIR_ALPHA, AIR_NU, AIR_PR, T_FILM = 0.02588, 2.208e-5, 1.608e-5, 0.7282, 303.15
 SIGMA = 5.670e-8
+# Emissivity of aluminium, Engineering ToolBox "Aluminum - Radiation Heat
+# Emissivity": unoxidized 0.02 (25 C), commercial sheet 0.09 (100 C), alloys
+# 24ST and 75ST 0.09 to 0.11 (24 C), heavily oxidized 0.20 (93 C).
+EPS_RANGE = (0.02, 0.20)
 
 
-def convection(D, L, hmeas):
-    """Natural-convection scale from the Churchill and Chu correlations."""
-    g, Tf = 9.81, 300.0
-    print("Natural-convection scale (air properties at 300 K, Incropera Table A.4):")
-    print(f"  measured h = {hmeas[0]:.1f} +/- {hmeas[2]:.1f} W/(m2 K) (total)")
-    for dT in (5.0, 10.0, 15.0):
-        RaD = g / Tf * dT * D ** 3 / (AIR_NU * AIR_ALPHA)
-        NuD = (0.60 + 0.387 * RaD ** (1 / 6) / (1 + (0.559 / AIR_PR) ** (9 / 16)) ** (8 / 27)) ** 2
-        hD = NuD * AIR_K / D
-        RaL = g / Tf * dT * L ** 3 / (AIR_NU * AIR_ALPHA)
-        NuL = (0.825 + 0.387 * RaL ** (1 / 6) / (1 + (0.492 / AIR_PR) ** (9 / 16)) ** (8 / 27)) ** 2
-        hL = NuL * AIR_K / L
-        GrL = RaL / AIR_PR
-        thin = D / L < 35 / GrL ** 0.25
-        print(f"  dT = {dT:4.1f} K: horizontal cylinder (Churchill-Chu, Ra_D = {RaD:.0f}) h = {hD:.1f};"
-              f" vertical plate of height L (Churchill-Chu, Ra_L = {RaL:.2e}) h = {hL:.1f}"
-              f"{' (D/L below 35/Gr^0.25: plate formula not valid, curvature raises h)' if thin else ''}")
-    print("  For h proportional to dT^(1/4), the small-signal coefficient seen by the oscillation is"
-          " d(h dT)/d(dT) = 1.25 h.")
-    print(f"  Linearised radiation 4 eps sigma T^3 at 300 K = {4*SIGMA*300**3:.1f} eps W/(m2 K)"
-          " (emissivity of this rod not measured).")
+def plate_nu(Ra, Pr):
+    """Churchill and Chu (1975), vertical plate, full range."""
+    return (0.825 + 0.387 * Ra ** (1 / 6) / (1 + (0.492 / Pr) ** (9 / 16)) ** (8 / 27)) ** 2
+
+
+def popiel_factor(Gr, Pr, H, D):
+    """Nu_cyl / Nu_plate for a vertical slender cylinder, Popiel, Wojtkowiak and
+    Bober (2007), Exp. Therm. Fluid Sci. 32, 607-613, as given in the ht
+    library documentation (ht.conv_free_immersed.Nu_vertical_cylinder_Popiel_Churchill),
+    valid for 0.01 < Pr < 100."""
+    B = 0.0571322 + 0.20305 * Pr ** -0.43
+    C = 0.9165 - 0.0043 * Pr ** 0.5 + 0.01333 * np.log(Pr) + 0.0004809 / Pr
+    return 1 + B * (32 ** 0.5 * Gr ** -0.25 * H / D) ** C
+
+
+def surface_excess(m_ang, L):
+    """T1 mean excess over room for every window (offsets applied in the fits),
+    and the rod-average excess theta1 tanh(mL)/(mL) of the insulated-tip profile."""
+    th = []
+    for label, fname, ncyc, troom in WINDOWS:
+        with open(os.path.join(D8, fname), newline="") as fh:
+            rows = {r["channel"]: r for r in csv.DictReader(fh)}
+        th.append(float(rows["T1_C"]["mean_C"]) - troom)
+    th = np.array(th)
+    f = np.tanh(m_ang * L) / (m_ang * L)
+    return th, th * f, f
+
+
+def convection(D, L, hmeas, m_ang):
+    """Natural convection from the vertical rod plus linearised radiation."""
+    g = 9.81
+    th1, avg, f = surface_excess(m_ang, L)
+    print("Convection and radiation scale for the vertical rod (air at 30 C, Cengel and Cimbala Table A-9):")
+    print(f"  measured h = {hmeas[0]:.1f} +/- {hmeas[2]:.1f} W/(m2 K) (total, geometry and fit)")
+    print(f"  T1 mean excess over room: {th1.min():.1f} to {th1.max():.1f} K (median {np.median(th1):.1f});"
+          f" rod-average excess theta1 tanh(mL)/(mL), factor {f:.3f}: {avg.min():.1f} to {avg.max():.1f} K"
+          f" (median {np.median(avg):.1f})")
+    hc = {}
+    for H, hname in ((L, "analysis length"), (0.3048, "whole rod")):
+        for dT in (avg.min(), np.median(avg), avg.max()):
+            Gr = g / T_FILM * dT * H ** 3 / AIR_NU ** 2
+            Ra = Gr * AIR_PR
+            Nu_p = plate_nu(Ra, AIR_PR)
+            thin = D / H < 35 / Gr ** 0.25
+            F = popiel_factor(Gr, AIR_PR, H, D)
+            h_p, h_c = Nu_p * AIR_K / H, Nu_p * F * AIR_K / H
+            hc[(H, round(dT, 2))] = h_c
+            print(f"  H = {H*1e3:.0f} mm ({hname}), dT = {dT:4.1f} K: Gr_H = {Gr:.2e}, Ra_H = {Ra:.2e};"
+                  f" D/H = {D/H:.4f} vs 35/Gr^0.25 = {35/Gr**0.25:.4f} ({'thin: curvature matters' if thin else 'plate valid'});"
+                  f" plate h = {h_p:.2f}, curvature factor {F:.3f}, cylinder h = {h_c:.2f} W/(m2 K)")
+    Tm = T_FILM
+    hr = [4 * e * SIGMA * Tm ** 3 for e in EPS_RANGE]
+    print(f"  Linearised radiation 4 eps sigma T^3 at {Tm:.0f} K: {4*SIGMA*Tm**3:.2f} eps W/(m2 K);"
+          f" eps {EPS_RANGE[0]} to {EPS_RANGE[1]} gives {hr[0]:.2f} to {hr[1]:.2f}")
+    vals = list(hc.values())
+    lo, hi = min(vals), max(vals)
+    print(f"  Natural convection, cylinder: {lo:.1f} to {hi:.1f} W/(m2 K). Laminar h ~ dT^(1/4), so the"
+          f" small-signal coefficient seen by the oscillation is 1.25 h: {1.25*lo:.1f} to {1.25*hi:.1f}.")
+    print(f"  Expected total (oscillation): {1.25*lo+hr[0]:.1f} to {1.25*hi+hr[1]:.1f} W/(m2 K);"
+          f" measured {hmeas[0]:.1f} +/- {hmeas[2]:.1f}, ratio {hmeas[0]/(1.25*hi+hr[1]):.1f} to"
+          f" {hmeas[0]/(1.25*lo+hr[0]):.1f}")
 
 
 def write_table(rows, comb, D, sD, L, sL, a):
@@ -401,18 +471,25 @@ def write_table(rows, comb, D, sD, L, sL, a):
             ("nu", "ν = κ(q² − q′²)", 1e3, "10⁻³ 1/s", f"derived, weighted over {len(rows)} windows ({a.weighting} weighting)")):
         m, ss, st, chi2, dof = f(key)
         lines.append(f"| {label} | {m*sc:.2f} | {ss*sc:.2f} stat, {st*sc:.2f} total (χ² {chi2:.1f}/{dof}) | {unit} | {src} |")
-    rho_u = f"{a.rho_rel*100:g} %" if a.rho_rel else "none given (typical value)"
-    c_u = f"{a.c_rel*100:g} %" if a.c_rel else "none given (typical value)"
     src = "ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values)"
+    wiki = "Wikipedia, 6061 aluminium alloy"
     lines += [
-        f"| ρ (6061-T6) | {RHO:.0f} | {rho_u} | kg/m³ | {src}: 2.7 g/cc |",
-        f"| c (6061-T6) | {C_P:.0f} | {c_u} | J/(kg K) | {src}: 0.896 J/g-°C |",
+        f"| ρ (6061-T6) | {RHO:.0f} | ±{100*RHO_UNC:g} % ({RHO*RHO_UNC:.0f}), assigned | kg/m³ |"
+        f" {src}: 2.7 g/cc; {wiki}: 2.70 g/cm³ |",
+        f"| c (6061-T6) | {C_P:.0f} | ±{100*C_UNC:g} % ({C_P*C_UNC:.0f}), assigned | J/(kg K) |"
+        f" {src}: 0.896 J/g-°C; {wiki}: 897 J/(kg K) |",
     ]
+    mat = np.hypot(RHO_UNC, C_UNC)
     for key, label, unit in (("k", "k = κρc", "W/(m K)"), ("h", "h = νρcA/P", "W/(m² K)")):
         m, ss, st, chi2, dof = f(key)
         prec = 0 if key == "k" else 1
-        lines.append(f"| {label} | {m:.{prec}f} | {ss:.{prec}f} stat, {st:.{prec}f} total (χ² {chi2:.1f}/{dof}) | {unit} | derived |")
-    lines.append(f"| k, literature (6061-T6) | {K_LIT:.0f} ({K_LIT_RANGE[0]:.0f} to {K_LIT_RANGE[1]:.0f} over 0 to 100 °C) | | W/(m K) | Lienhard, *A Heat Transfer Textbook*, Table A.1, as cited in A4 |")
+        tm = np.hypot(st, m * mat)
+        lines.append(f"| {label} | {m:.{prec}f} | {ss:.{prec}f} stat, {st:.{prec}f} with geometry,"
+                     f" {tm:.{prec}f} with ρ and c (χ² {chi2:.1f}/{dof}) | {unit} | derived |")
+    lines.append(f"| k, literature (6061-T6) | {K_LIT:.0f} typical at 77 °F; 6061 range {K_LIT_RANGE[0]:.0f} to"
+                 f" {K_LIT_RANGE[1]:.0f} over tempers | | W/(m K) | {src}; {wiki} |")
+    lines.append(f"| k, pure aluminium, 300 K | {K_PURE_AL:.0f} | | W/(m K) |"
+                 " Engineering ToolBox, Aluminum - Thermophysical Properties |")
     with open(os.path.join(D8, "part2_parameter_table.md"), "w") as fh:
         fh.write("\n".join(lines) + "\n")
 

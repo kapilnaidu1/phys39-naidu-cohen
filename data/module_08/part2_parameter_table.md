@@ -24,8 +24,9 @@
 | q, q′: 16 Nov 480 s (7 settled cycles) | 9.02, 7.90 | 0.13, 0.11 (stat) | 1/m | finite-rod fit of `angstrom_fit_sammy_angstrom_live_20261116_090538_PI_480s.csv` |
 | κ = ω/(2qq′) | 9.26 | 0.05 stat, 0.15 total (χ² 7.5/12) | 10⁻⁵ m²/s | derived, weighted over 13 windows (positions weighting) |
 | ν = κ(q² − q′²) | 1.76 | 0.12 stat, 0.12 total (χ² 7.2/12) | 10⁻³ 1/s | derived, weighted over 13 windows (positions weighting) |
-| ρ (6061-T6) | 2700 | none given (typical value) | kg/m³ | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values): 2.7 g/cc |
-| c (6061-T6) | 896 | none given (typical value) | J/(kg K) | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values): 0.896 J/g-°C |
-| k = κρc | 224 | 1 stat, 4 total (χ² 7.5/12) | W/(m K) | derived |
-| h = νρcA/P | 13.6 | 0.9 stat, 0.9 total (χ² 7.2/12) | W/(m² K) | derived |
-| k, literature (6061-T6) | 167 (166 to 172 over 0 to 100 °C) | | W/(m K) | Lienhard, *A Heat Transfer Textbook*, Table A.1, as cited in A4 |
+| ρ (6061-T6) | 2700 | ±0.5 % (14), assigned | kg/m³ | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values): 2.7 g/cc; Wikipedia, 6061 aluminium alloy: 2.70 g/cm³ |
+| c (6061-T6) | 896 | ±1 % (9), assigned | J/(kg K) | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values): 0.896 J/g-°C; Wikipedia, 6061 aluminium alloy: 897 J/(kg K) |
+| k = κρc | 224 | 1 stat, 4 with geometry, 4 with ρ and c (χ² 7.5/12) | W/(m K) | derived |
+| h = νρcA/P | 13.6 | 0.9 stat, 0.9 with geometry, 0.9 with ρ and c (χ² 7.2/12) | W/(m² K) | derived |
+| k, literature (6061-T6) | 167 typical at 77 °F; 6061 range 151 to 202 over tempers | | W/(m K) | ASM Material Data Sheet, Aluminum 6061-T6 (MatWeb, ma6061t6; Aluminum Association typical values); Wikipedia, 6061 aluminium alloy |
+| k, pure aluminium, 300 K | 237 | | W/(m K) | Engineering ToolBox, Aluminum - Thermophysical Properties |

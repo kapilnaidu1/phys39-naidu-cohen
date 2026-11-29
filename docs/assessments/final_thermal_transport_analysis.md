@@ -132,12 +132,12 @@ Per-window finite-rod results (`data/module_08/part2_parameters.txt`). ν is poo
 | q, q′ per window | section 5 table | stat | 1/m | finite-rod fits |
 | κ, 13 windows | 9.26 × 10⁻⁵ | 0.05 stat, 0.15 total (χ² 7.5/12) | m²/s | derived |
 | ν, 13 windows | 1.76 × 10⁻³ | 0.12 stat, 0.12 total (χ² 7.2/12) | 1/s | derived |
-| ρ (6061-T6) | 2700 | ±0.5 % (14), assigned | kg/m³ | ASM data sheet [1]: 2.7 g/cc; Wikipedia [2]: 2.70 g/cm³ |
-| c (6061-T6) | 896 | ±1 % (9), assigned | J/(kg K) | ASM [1]: 0.896 J/(g °C); Wikipedia [2]: 897 J/(kg K) |
+| ρ (6061-T6) | 2700 | ±0.5 % (14), assigned | kg/m³ | ASM data sheet [1]: 2.7 g/cc; Lienhard Table A.1 [9]: 2700; Wikipedia [2]: 2.70 g/cm³ |
+| c (6061-T6) | 896 | ±1 % (9), assigned | J/(kg K) | ASM [1]: 0.896 J/(g °C); Lienhard Table A.1 [9]: 896; Wikipedia [2]: 897 J/(kg K) |
 | k = κρc | 224 | 1 stat, 3.6 with geometry, 4.3 with ρ and c | W/(m K) | derived |
 | h = νρcA/P | 13.6 | 0.9 stat, 0.92 with geometry, 0.93 with ρ and c | W/(m² K) | derived |
-| k, 6061-T6 literature | 167 typical at 77 °F; 151 to 202 over 6061 tempers | | W/(m K) | ASM [1]; Wikipedia [2] |
-| k, pure aluminium at 300 K | 237 | | W/(m K) | Engineering ToolBox [3] |
+| k, 6061-T6 literature | 167 typical at 77 °F (ASM) and at 20 °C (Lienhard, 166 at 0 °C to 172 at 100 °C); 151 to 202 over 6061 tempers | | W/(m K) | ASM [1]; Lienhard Table A.1 [9]; Wikipedia [2] |
+| k, pure aluminium | 237 at 20 °C | | W/(m K) | Lienhard Table A.1 [9]; Engineering ToolBox [3] |
 
 The same table is written by the code to `data/module_08/part2_parameter_table.md`.
 
@@ -262,3 +262,4 @@ The analysis code, the Monte Carlo, the reproduce script and this write-up were 
 6. C. O. Popiel, J. Wojtkowiak and K. Bober, "Laminar free convective heat transfer from isothermal vertical slender cylinder", Exp. Therm. Fluid Sci. 32, 607 (2007); correlation, its validity range and the plate criterion D/L ≥ 35/Gr_L^(1/4) as given in the ht library documentation (ht.conv_free_immersed).
 7. Engineering ToolBox, "Aluminum: Radiation Heat Emissivity".
 8. J. H. Lienhard IV and J. H. Lienhard V, *A Heat Transfer Textbook* (course copy, version 6), Section 4.5 (fin equation) and Eq. 4.27 (transverse Biot number with length A/P).
+9. J. H. Lienhard IV and J. H. Lienhard V, *A Heat Transfer Textbook*, 4th ed. (2012), Appendix A, Table A.1, properties of metallic solids at 20 °C: 6061-T6 ρ 2700 kg/m³, c 896 J/(kg K), k 167 W/(m K); pure aluminium k 237 W/(m K).

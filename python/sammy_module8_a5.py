@@ -5,7 +5,7 @@ Phys 39 Module 8, Part I: the numbers of A5 (Samuel Cohen): boundary-control met
     python3 python/sammy_module8_a5.py          (from the repository root: prints the numbers)
 
 Reads the team's raw runs and the SAMMY analysis tables. python/sammy_module8_a5_write.py calls it and writes
-    docs/assessments/a5_angstrom_cohen.md                 the text (the single source of docs/A5_Cohen.pdf)
+    docs/assessments/a5_angstrom_derivation_plan_cohen.md                 the text (the single source of docs/A5_Cohen.pdf)
     docs/figures/module_08_sammy/a5_fig1_control.png ... a5_fig4_comparison.png
     data/module_08_sammy/a5_control_table.csv, a5_windows.csv, a5_comparison.csv
 Which window stands for which period is the WINDOWS list below.
@@ -41,7 +41,7 @@ RUN17 = "20261117_162612"
 RUN18 = "20261118_104629"                                          # 18 Nov: PI 400 s, 600 s hold, 8 cycles; T3 burst masked (_mask.csv)
 TR1 = "20261118_122006_phase1_pi_kp_20_ki_0_2_100s"                # 18 Nov gain trials at 100 s (slices of one plan run)
 TR2 = "20261118_122006_phase2_pi_kp_12_ki_0_5_100s"
-T_ROOM18 = 24.91                                                   # calibrated T1 to T5 mean of the idle lead-in, 18 Nov
+T_ROOM18 = 22.70                                                   # 18 Nov room T: cold-rod baseline at 09:28; at 10:46 the rod was still cooling (24.9 C is not room T)
 T3_BURST = {"T3_C": [(2445.0, 2467.0, "burst on T3, cycle 4 of the 400 s step")]}   # sensitivity check only: no window is masked
 T_AMB_2NOV, T_AMB_4NOV = 22.53, 27.10
 TA, TB = 40.0, 16.0

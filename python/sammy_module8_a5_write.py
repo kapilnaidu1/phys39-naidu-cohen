@@ -7,6 +7,7 @@ Phys 39 Module 8, Part I: write the A5 of Sammy Cohen (text, tables, figures).  
 Every number of the text is computed here from the raw runs (python/sammy_module8_a5.py holds the analysis, sammy_module8_a5_figs.py the
 figures). Writes docs/assessments/a5_angstrom_derivation_plan_cohen.md, docs/figures/module_08_sammy/a5_fig*.png and data/module_08_sammy/a5_*.csv.
 Which window stands for which period is the WINDOWS list of sammy_module8_a5.py; change it there when a later run replaces a window.
+The submitted text was edited by hand in Word afterwards and converted back with python/a5_docx_to_md.py: running this script overwrites those edits (git restores them).
 """
 
 import csv

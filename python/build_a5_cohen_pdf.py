@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build docs/A5_Cohen.pdf from docs/assessments/a5_angstrom_cohen.md.  SAMMY.
+Build docs/A5_Cohen.pdf from docs/assessments/a5_angstrom_derivation_plan_cohen.md.  SAMMY.
 
     python3 python/sammy_module8_a5_write.py        (writes the Markdown, the figures and the CSV files)
     python3 python/build_a5_cohen_pdf.py            (run from the repository root)
@@ -29,7 +29,7 @@ from reportlab.pdfbase.ttfonts import TTFont
 from reportlab.platypus import (SimpleDocTemplate, Paragraph, Spacer, Image,
                                 Table, TableStyle, Preformatted, KeepTogether)
 
-SRC = "docs/assessments/a5_angstrom_cohen.md"
+SRC = "docs/assessments/a5_angstrom_derivation_plan_cohen.md"
 OUT = "docs/A5_Cohen.pdf"
 REPO_URL = "https://github.com/kapilnaidu1/phys39-naidu-cohen"
 
@@ -316,8 +316,8 @@ def build():
     footer = Footer()
     for pass_number in (1, 2):
         doc = FloatDoc(OUT, pagesize=letter, leftMargin=MARGIN, rightMargin=MARGIN, topMargin=MARGIN,
-                       bottomMargin=0.58 * inch, title="A5: S18 Evidence, Boundary-Control Analysis and Angstrom Theory",
-                       author="Samuel Cohen", subject="Phys 39 Module 8, Angstrom method")
+                       bottomMargin=0.54 * inch, title="A5: S18 Evidence, Boundary-Control Analysis and Angstrom Theory",
+                       author="Sammy Cohen", subject="Phys 39 Module 8, Angstrom method")
         doc.build(story(), onFirstPage=footer, onLaterPages=footer)
         if pass_number == 1:
             footer.total = footer.count

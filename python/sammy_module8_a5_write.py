@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
 """
-Phys 39 Module 8, Part I: write the A5 of Samuel Cohen (text, tables, figures).  SAMMY.
+Phys 39 Module 8, Part I: write the A5 of Sammy Cohen (text, tables, figures).  SAMMY.
 
     python3 python/sammy_module8_a5_write.py        (from the repository root, then python3 python/build_a5_cohen_pdf.py)
 
 Every number of the text is computed here from the raw runs (python/sammy_module8_a5.py holds the analysis, sammy_module8_a5_figs.py the
-figures). Writes docs/assessments/a5_angstrom_cohen.md, docs/figures/module_08_sammy/a5_fig*.png and data/module_08_sammy/a5_*.csv.
+figures). Writes docs/assessments/a5_angstrom_derivation_plan_cohen.md, docs/figures/module_08_sammy/a5_fig*.png and data/module_08_sammy/a5_*.csv.
 Which window stands for which period is the WINDOWS list of sammy_module8_a5.py; change it there when a later run replaces a window.
+The submitted text was edited by hand in Word afterwards and converted back with python/a5_docx_to_md.py: running this script overwrites those edits (git restores them).
 """
 
 import csv
@@ -18,7 +19,7 @@ import sammy_module8_finite_rod as FR
 import sammy_module8_a5 as M
 import sammy_module8_a5_figs as F
 
-OUT_MD = os.path.join(A.REPO, "docs", "assessments", "a5_angstrom_cohen.md")
+OUT_MD = os.path.join(A.REPO, "docs", "assessments", "a5_angstrom_derivation_plan_cohen.md")
 FIGDIR = A.FIG_DIR
 nl = chr(10)
 
@@ -138,6 +139,28 @@ def main():
     where = {key: byk[key]["where"] for key in byk}
     bm = lambda key, f: byk[key]["m"][f]
 
+    # 18 Nov lead-in: the rod was still cooling (the note "24.9 C" is not the room temperature)
+    c18, d18 = M.load_run(os.path.join(M.DATA, "module_08_sammy", f"sammy_angstrom_live_{M.RUN18}.csv"))
+    lead = lambda a, b: float(M.np.nanmean([M.np.nanmean(d18[c][(c18["t"] >= a) & (c18["t"] < b)]) for c in A.ROD]))
+    lead0, lead1 = lead(0, 60), lead(360, 420)
+    assert lead0 - lead1 > 0.5 and abs(lead1 - 24.9) < 0.1, (lead0, lead1)
+
+    # course-simulator values quoted from Kapil's files (named in the text); these checks fail when the files change
+    kd = os.path.join(A.REPO, "data", "module_08")
+    readme = open(os.path.join(kd, "simulator", "README.md"), encoding="utf-8").read()
+    s6 = open(os.path.join(kd, "stage6_300s_sim.txt"), encoding="utf-8").read()
+    SIM_P, SIM_PI, SIM_PI2 = (0.736, -3.48, 15.7), (0.794, 0.00, 19.0), (0.876, 0.00, 9.8)
+    for head, vals in (("| P only |", SIM_P), ("| PI |", SIM_PI), ("| PI, Kp doubled |", SIM_PI2)):
+        line = next(l for l in readme.splitlines() if l.startswith(head))
+        assert f"{vals[0]:.3f}" in line and f"{vals[2]:.1f}" in line, (line, vals)
+    SIM_K, SIM_T1 = (7.079, 8.982), (0.878, 8.1)
+    assert "kappa = 7.079e-05" in s6 and "kappa = 8.982e-05" in s6
+    line = next(l for l in s6.splitlines() if l.startswith("x=0 "))
+    assert f"{SIM_T1[0]:.3f}" in line and f"{SIM_T1[1]:.1f}" in line, line
+    meas_t1b = sp["T1_C"]["B"] / M.TB
+    meas_t1lag = M.wrap(tec["meas"]["phi"] + bm("pi300", "lag_rad") - sp["T1_C"]["phi"]) / cp["w"]
+    assert abs(meas_t1b - 0.403) < 0.002 and abs(meas_t1lag - 38.4) < 0.5, (meas_t1b, meas_t1lag)
+
     # ---- tables
     names = {"raw0": ("RAW zero-centered", "u = 50 sin \u03c9t"), "raw1": ("RAW positive-only", "U0 38, U 36"),
              "ff": ("Feedforward (OL)", "3 to 67 counts"), "p": ("P only", "Kp 12"), "pi100": ("PI, 2 Nov", "Kp 12, Ki 0.2"),
@@ -148,10 +171,6 @@ def main():
         r, m = byk[key], byk[key]["m"]
         t1rows.append([names[key][0], names[key][1], r["P"], n(m["mean_err"], 2, True), n(m["ratio"], 2), f"{n(m['lag_rad'], 2)} ({n(m['lag_s'], 1)})", n(m["rms"], 1),
                        f"{n(m['pwm_min'], 0)} to {m['pwm_max']}", n(m["sat"], 1), met_text(m)])
-    for (mode, kp, ki), m in var.items():
-        lab = "P only" if mode == "P" else "PI"
-        t1rows.append([f"{lab}, simulated", f"Kp {kp}, Ki {ki:g}", 100, n(m["mean_err"], 2, True), n(m["ratio"], 2), f"{n(m['lag_rad'], 2)} ({n(m['lag_s'], 1)})",
-                       n(m["rms"], 1), f"{n(m['pwm_min'], 0)} to {m['pwm_max']}", n(m["sat"], 1), met_text(m)])
     t1 = table(["Run", "Gains or drive", "\u03c4 (s)", "Mean error (\u00b0C)", "Amplitude ratio", "Lag, rad (s)", "RMS error (\u00b0C)",
                 "PWM range (counts)", "At \u00b1255 (%)", "Criteria met"], t1rows)
     t2rows, t2b = [], []
@@ -183,6 +202,9 @@ def main():
             r, m = byk[key], byk[key]["m"]
             w.writerow([key, r["label"], r["gains"], r["P"], r["where"], f"{m['mean_err']:.3f}", f"{m['ratio']:.4f}", f"{m['lag_rad']:.4f}", f"{m['lag_s']:.2f}", f"{m['rms']:.3f}",
                         m["pwm_min"], m["pwm_max"], f"{m['sat']:.2f}", f"{m['dB']:.2f}", f"{m['resid']:.3f}", f"{m['a2']:.4f}", met_text(m)])
+        for (mode, kp, ki), m in var.items():
+            w.writerow([f"sim_{mode}_kp{kp}_ki{ki:g}", "numerical TEC and rod model", f"Kp {kp}, Ki {ki:g}", 100, "simulated", f"{m['mean_err']:.3f}", f"{m['ratio']:.4f}", f"{m['lag_rad']:.4f}",
+                        f"{m['lag_s']:.2f}", f"{m['rms']:.3f}", m["pwm_min"], m["pwm_max"], f"{m['sat']:.2f}", "", "", "", met_text(m)])
     with open(os.path.join(A.DATA_DIR, "a5_windows.csv"), "w", newline="") as fh:
         w = csv.writer(fh, lineterminator=nl)
         w.writerow(["period_s", "run", "settled_cycles", "interval_s", "q_1_m", "sq", "qprime_1_m", "sqprime", "kappa_m2_s", "skappa", "nu_1_s", "snu", "chi2", "dof",
@@ -205,17 +227,18 @@ def main():
     text = f"""# A5: S18 Evidence, Boundary-Control Analysis and Angstrom Theory
 
 Assessment code: A5 (individual)  
-Student: Samuel Cohen (lab partner Kapil Naidu; the measurements are our team's)  
-Date: 18 November 2026 (runs through 18 November)  
+Student: Sammy Cohen (lab partner Kapil Naidu; the measurements are our team's)  
+Date: 30 November 2026 (runs through 18 November)  
 Repository: https://github.com/kapilnaidu1/phys39-naidu-cohen, branch main
 
 ## 1. Evidence that the S18 procedure was followed
 
 - **S18 record.** The team's S18 evidence table (one row per step S18.1 to S18.10: result, evidence, departures) is `docs/module_notes/module_08_s18_evidence_table.md`.
-  Departures that matter here: the 2 Nov feedforward inverted the measured steady-state curve instead of using the S18.5 straight line, which gives nearly the same command (3 to 67 counts against {ff_lo:.1f} to {ff_hi:.1f});
+  Departures that matter here: the 2 Nov feedforward inverted the measured steady-state curve instead of the S18.5 straight line (3 to 67 counts against {ff_lo:.1f} to {ff_hi:.1f}, nearly the same);
   the PI pair (Kp 12, Ki 0.2) came from the Module 6 plate model and ran at every period, and the S18.7 tuning log is the two single-gain trials of 18 Nov (Kp 20, then Ki 0.5, at 100 s; Table 1),
   neither of which met all four criteria, so I did not retune further; the 400 s window (18 Nov) has five cycles by the five-cycle rule but four by the strict settling test (3 % in amplitude, 0.05 rad)
-  because a burst on T3 spoils cycle 4; I did not mask it (Question 3); 480 s stands in for 500 s.
+  because a burst on T3 spoils cycle 4; I did not mask it (Question 3); 480 s stands in for 500 s. For 18 Nov I use the room temperature {M.T_ROOM18:.2f} °C that the sensors read cold at 09:28 (`sammy_angstrom_live_20261118_092710_notes.csv`), not the 24.9 °C of the run note: the rod was still cooling ({lead0:.1f} to {lead1:.1f} °C in the lead-in);
+  it enters only the mean-profile fit. Kapil ran the focused S19 and the 300 s comparisons in the course simulator (`data/module_08/simulator/`); the numerical model below is my own additional one.
 - **Data and code.** Raw runs, each with `_events.txt`, `_notes.csv` and `_meta.json`: Kapil's `angstrom_live_20261102_094506` (feedforward, P, PI 100 s) and `angstrom_live_20261104_110306` (PI 300 s, the matched run) in `data/module_08/`;
   mine in `data/module_08_sammy/`, all `sammy_angstrom_live_` + `20261111_122227` (raw zero-centered), `20261116_090538` (PI 100 and 480 s), `20261116_111935` (phases: PI 200 s, raw positive-only), `20261117_162612` and `20261118_104629`
   (PI 400 s) and `20261118_122006` (the two gain trials, as phase slices). Each figure caption names its run and interval (also in `a5_control_table.csv` and `a5_windows.csv`). Code (in `python/`):
@@ -239,22 +262,21 @@ and the lag approaches 90\u00b0.
 
 **Integral action changes the mean and the amplitude, not the delay** (rows 4 and 5). P only with Kp 12 has a standing error: the mean is {abs(bm('p', 'mean_err')):.1f} \u00b0C low, as the loop gain \u03c7<sub>h</sub>Kp = {M.S.CHI_H * 12:.0f} predicts
 ((40 \u2212 22.5)/(1 + {M.S.CHI_H * 12:.0f}) = {droop:.1f} \u00b0C), with ratio {bm('p', 'ratio'):.2f} and lag {bm('p', 'lag_rad'):.2f} rad. PI with the same Kp takes the mean error to {n(bm('pi100', 'mean_err'), 2, True)} \u00b0C, because the integral supplies the steady
-heating command that P can supply only through an error, and raises the ratio to {bm('pi100', 'ratio'):.2f}; the lag stays at {bm('pi100', 'lag_rad'):.2f} rad. The simulation of Question 4 (my own numerical TEC and rod model, not the course simulator) reproduces both runs (Table 1: mean errors {n(byk['p']['sim']['mean_err'], 1, True)}
-and {n(byk['pi100']['sim']['mean_err'], 1, True)} \u00b0C, ratios {byk['p']['sim']['ratio']:.2f} and {byk['pi100']['sim']['ratio']:.2f}, lags {byk['p']['sim']['lag_rad']:.2f} and {byk['pi100']['sim']['lag_rad']:.2f} rad), which supports this explanation: integral action removes the droop and adds some
-amplitude, and at Kp 12 neither term removes the lag.
+heating command that P can supply only through an error, and raises the ratio to {bm('pi100', 'ratio'):.2f}; the lag stays at {bm('pi100', 'lag_rad'):.2f} rad. The simulation of Question 4 (my own numerical TEC and rod model, not the course simulator) reproduces both runs (mean errors {n(byk['p']['sim']['mean_err'], 1, True)}
+and {n(byk['pi100']['sim']['mean_err'], 1, True)} \u00b0C, ratios {byk['p']['sim']['ratio']:.2f} and {byk['pi100']['sim']['ratio']:.2f}, lags {byk['p']['sim']['lag_rad']:.2f} and {byk['pi100']['sim']['lag_rad']:.2f} rad), which supports this explanation. Kapil's focused S19 run in the course simulator (README section D, gains converted to its %/°C units) agrees at 100 s: P only gives ratio {SIM_P[0]:.2f} and mean error {n(SIM_P[1], 1)} °C,
+PI {SIM_PI[0]:.2f} and 0.0 °C with a lag of {SIM_PI[2]:.0f}°, PI with Kp doubled {SIM_PI2[0]:.2f} and {SIM_PI2[2]:.1f}°: a higher Kp helps both.
 
 **PI meets the criteria only at the longer periods.** With Kp 12 and Ki 0.2 at every period (a pair chosen with the Module 6 one-lump plate model and kept after the trials below, so the initial and selected PI settings are the same) the ratio is {bm('pi100', 'ratio'):.2f}, {bm('pi200', 'ratio'):.2f} and {bm('pi300', 'ratio'):.2f} at 100, 200 and 300 s, the lag {bm('pi100', 'lag_rad'):.2f}, {bm('pi200', 'lag_rad'):.2f} and {bm('pi300', 'lag_rad'):.2f} rad
-and the rms error {bm('pi100', 'rms'):.1f}, {bm('pi200', 'rms'):.1f} and {bm('pi300', 'rms'):.1f} \u00b0C: all four criteria are met only at 300 s (the 16 Nov repeat of 100 s agrees). The lag in seconds is nearly constant ({bm('pi100', 'lag_s'):.1f}, {bm('pi200', 'lag_s'):.1f}, {bm('pi300', 'lag_s'):.1f},
+and the rms error {bm('pi100', 'rms'):.1f}, {bm('pi200', 'rms'):.1f} and {bm('pi300', 'rms'):.1f} \u00b0C: all four criteria are met only at 300 s. The lag in seconds is nearly constant ({bm('pi100', 'lag_s'):.1f}, {bm('pi200', 'lag_s'):.1f}, {bm('pi300', 'lag_s'):.1f},
 {float(t400['TEC_lag_s']):.1f} and {float(t480['TEC_lag_s']):.1f} s at 100, 200, 300, 400 and 480 s), so with this gain pair the phase error grows as \u03c9: a delay in the plate and thermistor path that the gain does not remove. At 100 s the PWM already reaches {n(bm('pi100b', 'pwm_min'), 0)} of \u2212255 counts
 (cooling needs {M.S.R_COOL:.2f} times the heating count). The two single-gain trials of 18 Nov (S18.7; Table 1, rows 9 and 10; a 300 s hold and seven 100 s cycles each, Kp 20 first) changed one gain of that baseline. Kp 20 cut the lag from {bm('pi100', 'lag_rad'):.2f} and {bm('pi100b', 'lag_rad'):.2f} rad to {bm('kp20', 'lag_rad'):.2f} rad ({bm('kp20', 'lag_s'):.1f} s)
 and the rms error from {bm('pi100', 'rms'):.1f} and {bm('pi100b', 'rms'):.1f} to {bm('kp20', 'rms'):.1f} \u00b0C (ratio {bm('kp20', 'ratio'):.2f}) but clips the PWM at \u2212255 for {bm('kp20', 'sat'):.1f} % of the samples; Ki 0.5 brought the ratio to {bm('ki05', 'ratio'):.2f} and left the lag at {bm('ki05', 'lag_rad'):.2f} rad
 (rms {bm('ki05', 'rms'):.1f} \u00b0C, mean {n(bm('ki05', 'mean_err'), 2, True)} \u00b0C, {bm('ki05', 'sat'):.1f} % clipped). Each meets only the mean and ratio criteria, so no gain pair meets all four at 100 s; I did not try higher gains because the cooling branch already clips at Kp 20.
 The simulation of Question 4, not adjusted to the trials, gives ratio and lag {s20['ratio']:.2f} and {s20['lag_rad']:.2f} rad (Kp 20) and {s05['ratio']:.2f} and {s05['lag_rad']:.2f} rad (Ki 0.5) against {bm('kp20', 'ratio'):.2f}, {bm('kp20', 'lag_rad'):.2f} and {bm('ki05', 'ratio'):.2f}, {bm('ki05', 'lag_rad'):.2f} measured:
-the right direction and size, the lag {100 * (1 - s20['lag_rad'] / bm('kp20', 'lag_rad')):.0f} % (Kp 20) and {100 * (1 - s05['lag_rad'] / bm('ki05', 'lag_rad')):.0f} % (Ki 0.5) low, and the clipping at Kp 20 missed.
+the right direction, the lag {100 * (1 - s20['lag_rad'] / bm('kp20', 'lag_rad')):.0f} % and {100 * (1 - s05['lag_rad'] / bm('ki05', 'lag_rad')):.0f} % low, and the clipping at Kp 20 missed.
 
 **The rod boundary is T1.** The TEC thermistor reads the plate; the rod base sees the plate through a contact conductance. T1 has only {ratio_t1[100][0]:.2f}, {ratio_t1[200][0]:.2f} and {ratio_t1[400][0]:.2f} of the TEC amplitude at 100, 200 and 400 s (16 and 17 Nov) and lags it by
-{abs(ratio_t1[100][1]):.2f}, {abs(ratio_t1[200][1]):.2f} and {abs(ratio_t1[400][1]):.2f} rad, which a contact conductance of {g_c:.3f} W/K in series with the rod reproduces to {100 * dev_amp:.1f} % and {dev_ph:.2f} rad (Question 4); on 18 Nov T1 had {r18[0]:.2f} and {r18[1]:.2f} of the TEC amplitude at 100 and 400 s
-and the same model needs {g18:.3f} W/K (cause unknown; the leads and sensors were handled before that run). The solution of Question 2 needs only the temperature at x = 0, and T1 is the sensor nearest to it; referring the rod to the TEC or the setpoint
+{abs(ratio_t1[100][1]):.2f}, {abs(ratio_t1[200][1]):.2f} and {abs(ratio_t1[400][1]):.2f} rad, which a contact conductance of {g_c:.3f} W/K in series with the rod reproduces to {100 * dev_amp:.1f} % and {dev_ph:.2f} rad (Question 4); on 18 Nov T1 had {r18[0]:.2f} and {r18[1]:.2f} and the model needs {g18:.3f} W/K (cause unknown; the leads were handled before that run). The solution of Question 2 needs only the temperature at x = 0, and T1 is the sensor nearest to it; referring the rod to the TEC or the setpoint
 would put the contact path, which is not a property of the rod, into q and q\u2032.
 
 ![Boundary control](../figures/module_08_sammy/a5_fig1_control.png)
@@ -263,7 +285,7 @@ would put the contact path, which is not a property of the rod, into q and q\u20
 (f) {where['pi300']}. Red dashed: the numerical TEC and rod model, run on the recorded setpoint from the start of each recorded segment.
 
 **Table 1.** Boundary control over three settled cycles (rows 1 to 3: S18.3, S18.4, S18.6; rows 9 and 10: the S18.7 gain trials of 18 Nov; \u03c4: forcing period; Kp in PWM counts per \u00b0C, Ki in counts per (\u00b0C s); "At \u00b1255": share of samples at the PWM limit). Mean error: measured mean minus 40 \u00b0C;
-amplitude ratio: B<sub>TEC</sub>/16 \u00b0C; lag: behind the requested setpoint (behind the PWM sine for RAW); controller step 0.54 s. Criteria: mean \u2264 1 \u00b0C, ratio 0.90 to 1.10, lag \u2264 0.30 rad, rms \u2264 3.2 \u00b0C. Simulated rows: the numerical model of Question 4.
+amplitude ratio: B<sub>TEC</sub>/16 \u00b0C; lag: behind the requested setpoint (behind the PWM sine for RAW); controller step 0.54 s. Criteria: mean \u2264 1 \u00b0C, ratio 0.90 to 1.10, lag \u2264 0.30 rad, rms \u2264 3.2 \u00b0C.
 
 {t1}
 
@@ -272,7 +294,9 @@ amplitude ratio: B<sub>TEC</sub>/16 \u00b0C; lag: behind the requested setpoint 
 ### Question 2: what do the characteristic lengths mean in T(x,t)?
 
 **The expression.** With \u03b8 = T \u2212 T<sub>\u221e</sub> the rod obeys \u2202\u03b8/\u2202t = \u03ba \u2202\u00b2\u03b8/\u2202x\u00b2 \u2212 \u03bd\u03b8 for 0 < x < L, with the measured T1 as the base temperature T(0,t) = T<sub>a</sub> + T<sub>b</sub> cos \u03c9t and an
-insulated tip, \u2202T/\u2202x = 0 at x = L = 281.9 mm. The settled-periodic solution is T(x,t) = T<sub>\u221e</sub> + (T<sub>a</sub> \u2212 T<sub>\u221e</sub>) cosh[m(L \u2212 x)]/cosh(mL) + T<sub>b</sub> A(x) cos[\u03c9t \u2212 \u03c6(x)], with
+insulated tip, \u2202T/\u2202x = 0 at x = L = 281.9 mm.
+
+The settled-periodic solution is T(x,t) = T<sub>\u221e</sub> + (T<sub>a</sub> \u2212 T<sub>\u221e</sub>) cosh[m(L \u2212 x)]/cosh(mL) + T<sub>b</sub> A(x) cos[\u03c9t \u2212 \u03c6(x)], with
 A(x)e<sup>\u2212i\u03c6(x)</sup> = cosh[s(L \u2212 x)]/cosh(sL), s = q + iq\u2032 = \u221a((\u03bd + i\u03c9)/\u03ba) and m = \u221a(\u03bd/\u03ba). I used this finite form for the mean profile and for the oscillation fits; the semi-infinite form
 T<sub>b</sub> e<sup>\u2212qx</sup> cos(\u03c9t \u2212 q\u2032x) is its limit when q(L \u2212 x) \u226b 1 (Question 3 gives the size of the difference). The derivation and its checks are in `docs/module_notes/module_08_part1_complete.md`.
 
@@ -303,7 +327,7 @@ of {min(nu_err):.0f} to {max(nu_err):.0f} %, because q\u00b2 \u2212 q\u2032\u00b
 (\u03ba = {pm(wb[worst]['fin']['kappa'], wb[worst]['fin']['skappa'], 1e5)} \u00d7 10\u207b\u2075 m\u00b2/s, {n(z[worst], 1, True)}\u03c3): within its uncertainty, so I draw no trend from it.
 
 **Checks.** (i) Residuals: after the fit the amplitudes at T3 to T5 are within {res_other:.1f} % and all phases within {res_phase:.3f} rad; the exception is T2, whose amplitude sits {min(t2_amp.values()):.1f} to {max(t2_amp.values()):.1f} % above the fit at every period
-and raises \u03c7\u00b2/dof to {min(chi_dof):.1f} to {max(chi_dof):.1f} (the errors in Table 2 are scaled up accordingly). (ii) Finite length: the finite and semi-infinite amplitudes differ at T5 by {100 * wb[100]['tip']:.1f} % (100 s) to {100 * wb[480]['tip']:.1f} % (480 s), so I use the finite-rod fit;
+and raises \u03c7\u00b2/dof to {min(chi_dof):.1f} to {max(chi_dof):.1f}. (ii) Finite length: the finite and semi-infinite amplitudes differ at T5 by {100 * wb[100]['tip']:.1f} % (100 s) to {100 * wb[480]['tip']:.1f} % (480 s), so I use the finite-rod fit;
 a semi-infinite fit would give \u03ba {semi_low[400]:.1f} % (400 s) and {semi_low[480]:.1f} % (480 s) too low. (iii) Mean profile: the finite cosh fit to the mean temperatures agrees with \u221a(q\u00b2 \u2212 q\u2032\u00b2) within errors at 100, 300, 400 and 480 s ({mcmp} 1/m), as does Module 7's full-length steady-state fit of the same rod,
 m = 4.12 \u00b1 0.07 1/m (`docs/module_notes/module_08_stationary_fin.md`); at 200 s the run started from room temperature without a hold, the mean was still rising and m is too large.
 (iv) The transverse Biot number Bi = (D/4)\u00b2(q\u00b2 \u2212 q\u2032\u00b2) = {sci(min(w['bi'] for w in wins))} to {sci(max(w['bi'] for w in wins))} \u226a 0.1: one temperature per cross-section.
@@ -313,11 +337,12 @@ since only {len(bc['block'])} of its cycles are strictly settled. Masking T3 for
 
 **The most important limitation.** The five periods agree with each other, so the frequency-consistency test passes, but \u03ba is {100 * (kap / kh - 1):.0f} % above the handbook {kh * 1e5:.1f} \u00d7 10\u207b\u2075 m\u00b2/s of 6061-T6 at every period (k = {k_cond:.0f} against 167 W/(m K)),
 and a frequency-independent systematic cannot show up in a test across frequency. It is not the sensor spacing (the calipers read 25.4 mm; {25.4 * math.sqrt(kh / kap):.0f} mm would be needed), and not T2 (dropping it changes \u03ba by {n(max(t2_dk.values()), 1, True)} to {n(min(t2_dk.values()), 1, True)} %). The alloy,
-the assumed \u03c1 and c, and the effective bead positions are untested.
+the assumed \u03c1 and c, and the effective bead positions are untested. The fit is not the source: the same unweighted semi-infinite fit over T1 to T5 gives κ = {SIM_K[0]:.2f} × 10⁻⁵ m²/s ({100 * (SIM_K[0] * 1e-5 / kh - 1):.0f} % above the handbook) on the course simulator's 300 s run
+(built-in aluminium, not fitted to our data; Kapil, `stage6_300s_sim.txt`) against {SIM_K[1]:.2f} × 10⁻⁵ on the measured run.
 
 ![Spatial fits](../figures/module_08_sammy/a5_fig3_spatial.png)
 
-**Figure 3.** (a) ln of the amplitude ratio, (b) unwrapped phase and (c) mean excess temperature against distance from the T1 hole for the five windows (SAMMY 16 Nov 100 s and 480 s, SAMMY 16 Nov 200 s, Kapil 4 Nov 300 s, SAMMY 18 Nov 400 s; cycles in Table 2),
+**Figure 3.** (a) ln of the amplitude ratio, (b) unwrapped phase and (c) mean excess temperature against distance from the T1 hole for the five windows of Table 2 (runs and settled cycles there; intervals in `a5_windows.csv`),
 with the finite-rod curves of the fitted q and q\u2032 and the cosh fit of the mean.
 
 **Table 2.** Spatial fits of the five production windows (finite insulated tip; settled cycles are numbered from the start of the step; \u03ba<sub>sh</sub> is the shared value above; the 400 s window is the last five cycles of its step, Checks (v)). Intervals, residuals, finite-length differences, mean-profile slopes and Biot numbers are in `a5_windows.csv`.
@@ -326,11 +351,11 @@ with the finite-rod curves of the fitted q and q\u2032 and the cosh fit of the m
 
 ### Question 4: how well do theory, experiment and simulation agree?
 
-**The matched run and its inputs.** The comparison uses Kapil's 4 Nov 300 s PI run (settled cycles 2 to 7, t = 887 to 2687 s, room {M.T_AMB_4NOV:.1f} \u00b0C), the period the course suggests. *Measured:* the geometry (D = 12.757 mm, L = 281.9 mm, sensor positions), the room temperature,
+**The matched run and its inputs.** The comparison uses Kapil's 4 Nov 300 s PI run (settled cycles 2 to 7, t = 887 to 2687 s, room {M.T_AMB_4NOV:.1f} \u00b0C). *Measured:* the geometry (D = 12.757 mm, L = 281.9 mm, sensor positions), the room temperature,
 the T1 and TEC histories, the plate numbers C = {M.S.C_PLATE:.0f} J/K and H = {M.S.H_PLATE:.2f} W/K (Module 6) and \u03c7<sub>h</sub> = {M.S.CHI_H:.3f}, \u03c7<sub>c</sub> = {M.S.CHI_C:.3f} \u00b0C per count (Module 4). *Fitted:* \u03ba and \u03bd (the shared pair, which includes this window),
 and a contact conductance G<sub>c</sub> = {g_c:.3f} W/K with a {tau_s:.1f} s thermistor lag, fitted to the T1/TEC amplitude ratio and phase of my 16 and 17 Nov windows at 100, 200 and 400 s, not to this run. *Assumed:* the handbook \u03c1c (it turns G<sub>c</sub> into a heat flow), an insulated tip and one side-loss rate.
 The **analytical prediction** is the finite-rod solution of Question 2 driven by the measured T1 (its mean, amplitude and phase over these cycles) with the shared \u03ba and \u03bd. The **numerical simulation** is a one-lump TEC plate, the contact conductance and a finite-difference rod with the sketch's
-controller (PI, Kp 12, Ki 0.2, r = 2.771, conditional integration, \u00b1255 counts, 0.54 s step), run on the recorded setpoint from the recorded temperatures at the start of the schedule (`python/sammy_module8_tec_rod_sim.py`; it is not the course web simulator).
+controller (PI, Kp 12, Ki 0.2, r = 2.771, conditional integration, \u00b1255 counts, 0.54 s step), run on the recorded setpoint from the recorded temperatures at the start of the schedule (`python/sammy_module8_tec_rod_sim.py`; it is not the course web simulator). Kapil's course-simulator run of this experiment (not fitted to our data) is a separate model: its rod base swings {SIM_T1[0]:.2f} of T<sub>b</sub>, {SIM_T1[1]:.0f} s behind the setpoint, against {meas_t1b:.2f} and {meas_t1lag:.0f} s for our T1, the contact path of Question 1 that it lacks.
 
 **Boundary first.** The simulated TEC has mean {tec['sim']['a']:.2f} against {tec['meas']['a']:.2f} \u00b0C, amplitude {tec['sim']['B']:.2f} against {tec['meas']['B']:.2f} \u00b0C and a phase {M.wrap(tec['sim']['phi'] - tec['meas']['phi']):.3f} rad ahead; the simulated T1 has
 {sp['T1_C']['num']['rB']:.3f} of the measured amplitude and a phase {sp['T1_C']['num']['dphi']:.3f} rad ahead ({sp['T1_C']['num']['dphi'] / cp['w']:.1f} s), with the mean {abs(sp['T1_C']['num']['da']):.2f} \u00b0C low. The model reproduces the boundary waveform to {100 * (1 - sp['T1_C']['num']['rB']):.1f} % and {sp['T1_C']['num']['dphi']:.2f} rad.
@@ -359,9 +384,9 @@ The \u03bd spread between windows (Table 2) is as large as this effect, so I can
 
 The aluminium rod behaves as a one-dimensional rod that diffuses and loses heat to the air: the amplitude and phase lengths grow as \u221a\u03c4, one pair of parameters describes all periods (\u03ba = {pm(kap, kw[1], 1e5)} \u00d7 10\u207b\u2075 m\u00b2/s, \u03bd = {pm(nu, nuw[1], 1e3)} \u00d7 10\u207b\u00b3 s\u207b\u00b9,
 h \u2248 {h_conv:.0f} W/(m\u00b2 K)), and a finite-rod calculation and a coupled TEC and rod simulation both reproduce the 300 s run to a few percent in amplitude and a few hundredths of a radian in phase. The TEC follows the requested sinusoid only at the longer periods (at Kp 12 a delay of 10 to 13 s
-limits the phase; a higher Kp shortens it to {bm('kp20', 'lag_s'):.0f} s but then clips the PWM at 100 s), so the rod is analysed from T1, not from the setpoint. The conclusion is limited by a {100 * (kap / kh - 1):.0f} % excess of \u03ba over the handbook value that a test across frequencies cannot reveal, a \u03bd good to only {min(nu_err):.0f} to {max(nu_err):.0f} % per window and a 400 s window with {len(bc['block'])} strictly settled cycles out of its five. The one measurement that would best resolve the first is an independent determination of the rod's conductivity or alloy (its density from mass and volume, or a steady-state conduction measurement with a known heater power), which would show whether the excess is in k or in the effective sensor spacing.
+limits the phase; a higher Kp shortens it to {bm('kp20', 'lag_s'):.0f} s but then clips the PWM at 100 s), so the rod is analysed from T1, not from the setpoint. The conclusion is limited by a {100 * (kap / kh - 1):.0f} % excess of \u03ba over the handbook value that a test across frequencies cannot reveal, a \u03bd good to only {min(nu_err):.0f} to {max(nu_err):.0f} % per window and a 400 s window with {len(bc['block'])} strictly settled cycles out of its five. The one measurement that would best resolve the first is an independent determination of k (the rod's density from mass and volume, or steady-state conduction with a known heater power), which would show whether the excess is in k or in the effective sensor spacing.
 
-**AI assistance.** The analysis code, the numerical TEC and rod model and the first draft of this account were written with an AI assistant (GitHub Copilot). Every number and figure is regenerated from the raw files by the scripts named in Part 1, and I am responsible for the content.
+**AI assistance.** The analysis code, the numerical TEC and rod model and the first draft of this account were written with an AI assistant (GitHub Copilot). Every number and figure, except the course-simulator values quoted from Kapil's files (named where they appear), is regenerated from the raw files by the scripts named in Part 1, and I am responsible for the content.
 """
     with open(OUT_MD, "w", encoding="utf-8") as fh:
         fh.write(text)

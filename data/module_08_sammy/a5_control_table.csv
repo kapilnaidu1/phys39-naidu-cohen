@@ -9,3 +9,7 @@ pi200,PI,"Kp 12, Ki 0.2",200,"SAMMY 16 Nov, 1042 to 1642 s",-0.059,0.9386,0.3683
 pi300,PI,"Kp 12, Ki 0.2",300,"Kapil 4 Nov, 1787 to 2687 s",-0.060,0.9698,0.2511,11.99,2.813,-95,88,0.00,0.35,0.153,0.0058,all four
 kp20,PI,"Kp 20, Ki 0.2",100,"SAMMY 18 Nov, 826 to 1126 s",0.081,0.9271,0.4335,6.90,4.762,-255,179,1.27,0.82,0.266,0.0137,"mean, ratio"
 ki05,PI,"Kp 12, Ki 0.5",100,"SAMMY 18 Nov, 1833 to 2133 s",0.947,1.0306,0.6821,10.86,7.753,-255,200,1.64,0.99,0.653,0.0247,"mean, ratio"
+sim_P_kp12_ki0,numerical TEC and rod model,"Kp 12, Ki 0",100,simulated,-2.631,0.7362,0.5124,8.16,6.325,-183,129,0.00,,,,none
+sim_PI_kp12_ki0.2,numerical TEC and rod model,"Kp 12, Ki 0.2",100,simulated,0.002,0.8285,0.5834,9.28,6.231,-202,147,0.00,,,,mean
+sim_PI_kp12_ki0.5,numerical TEC and rod model,"Kp 12, Ki 0.5",100,simulated,0.181,0.9997,0.5812,9.25,6.483,-255,171,1.08,,,,"mean, ratio"
+sim_PI_kp20_ki0.2,numerical TEC and rod model,"Kp 20, Ki 0.2",100,simulated,0.003,0.8917,0.3702,5.89,4.118,-225,155,0.00,,,,mean

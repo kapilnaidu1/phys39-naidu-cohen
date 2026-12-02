@@ -250,7 +250,7 @@ It reruns, in order, the per-window sine fits (with masks and calibration offset
 
 ## 13. AI assistance
 
-We used Claude (Anthropic) to help write the analysis code, the Monte Carlo, the reproduce script and this write-up. We checked the formulas against the course pages and the results against our raw data, and every number here is printed by a script in the repository.
+We built the setup, ran every bench session and took all the data ourselves, including the calibration bath and the caliper measurements of the rod. We used Claude (Anthropic) as a coding and writing assistant for the analysis scripts, the Monte Carlo, the reproduce script and drafts of this write-up. We decided what the write-up reports and how, including the window choices and judgement calls in section 4 and how we present the k discrepancy, and we reviewed and revised the drafts ourselves. We checked each formula against the course pages and each result against our raw data. Every number here is printed by a script in the repository, and Sammy's separate scripts give an independent cross-check.
 
 ## References
 
